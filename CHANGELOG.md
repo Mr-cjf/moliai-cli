@@ -6,6 +6,18 @@
 
 （无）
 
+## [0.10.17] - 2026-11-30
+
+### 修复
+
+- `run` / `group run` / `run --where` 现在按参数契约的 required+default 通用补齐必填参数
+  （此前只补 resolution/duration，且对非 video 模型直接跳过），修复 11 个模型
+  （图片 4 / 视频 7）不传 aspectRatio（图片另加 resolution）时直接 400 INVALID_PARAMS 的问题。
+  补齐的参数与值会在 warnings 中显式列出（--dry-run 同样列出），可用 --set 覆盖；
+  契约不可用时退回旧行为（仅 video 按能力回退补 resolution）。
+- 409 `CANVAS_TARGET_NODE_GENERATION_IN_PROGRESS` 增加具体提示，并按 details.taskId
+  只读查询一次冲突任务状态写入 details.conflictTask（不重发提交、不自动取消，退出码仍为 9）。
+
 ## [0.10.16] - 2026-11-30
 
 ### 新增

@@ -6,6 +6,52 @@
 
 （无）
 
+## [0.10.16] - 2026-11-30
+
+### 新增
+
+- `voice` 命令组（8 条命令）：`voice catalog` / `voice state` / `voice capabilities` / `voice design` /
+  `voice clone` / `voice tts` / `voice apply` / `voice cost`
+  - `voice catalog`：统一音色目录（系统内置 / 我的 / 共享），支持 `--scope` / `--keyword` /
+    `--page`（从 1 开始）/ `--page-size`（1–100，默认 20），输出 `selectionKey` 供 `voice apply` 使用
+  - `voice state` / `voice capabilities`：读 voice 节点状态与当前模型的可传参数（零扣费）
+  - `voice design` / `voice clone` / `voice tts`：创建生成任务并扣魔力值；`--dry-run` 真调 `/billing/estimate`
+    报价但不提交、不建作业、不改节点；`--max-cost` 是提交前门槛（超限报 `MOLIAI_BUDGET_EXCEEDED`，不是服务端硬上限）；
+    `--wait` 是本地等待窗口（0–90，默认 90），不是服务端任务超时
+  - `voice apply`：把目录音色绑定到节点（同步写、无任务、不扣费）
+  - `voice cost <taskId>`：按任务查报价 / 预扣 / 实扣三个金额，`--max-pages` 控制交易翻页上限；
+    查不到是 `null` + `status=pending|unavailable`，不是 0
+  - 版本号（`nameState.name` / `nameState.nameRevision` / `revision`）由 CLI 自动读取，不需要手工传
+  - 409（`MOLIAI_CONFLICT`）不自动重试；`writeBack.status !== "written"` 时 `audio` 恒为 `null`
+  - `voice tts` 端到端闭环：提交后等待任务、成功后读回节点 `voiceState` 核对回写
+    （`writeBack.status=written` 且 `latestSpeechTaskId == taskId`），金额用 `voice cost <taskId>` 读
+    报价 / 预扣 / 实扣三类，缺一环都算未完成
+
+### 修复
+
+- `project update --mode` 未校验：非法模式本地报 `MOLIAI_ARG_INVALID`，不再直接打到后端（此前任意值会真实写入库）
+- `capabilities` 默认输出格式：默认返回 JSON 信封，`--output text` 才渲染表格
+- `model <modelKey>` 存在性区分：区分「模型不存在或不可见」（`MOLIAI_NOT_FOUND`）与「账号可见但无 CLI 契约」（`MOLIAI_UNSUPPORTED`）
+- `canvas publish status` 未发布画布：此前报错，现在返回 `published:false` 的正常结果（exit 0），
+  让脚本能区分「从未发布」与「参数用错」
+- 空字符串参数在部分 shell 传不进来（Windows PowerShell 5.1 / 7.3 之前调用原生 exe 会丢弃空字符串实参，
+  `-d ""` 到不了 CLI），因此补三个显式清空开关：`project update --clear-description`（提交 `description = null`）、
+  `node update --clear-content`（提交 `content = ''`）、`connection update --clear-label`（提交 `label = ''`）；
+  三者各自与对应赋值选项（`-d/--description`、`--content`、`--label`）互斥
+- 后端（配套）`voice tts`：提交时把下游任务状态写进 `operationStage`，导致 HTTP 500 并残留占位；
+  现在只按本节点操作态推进，提交失败不再留下占位节点
+- 后端（配套）按字符计费：计费公式为空或缺少 `options.text` 时静默按 1 个计费单位结算，
+  现改为读取真实文本长度；确实没有文本时仍按 1 单位（已知缺口，待决策）
+
+### 变更（行为变更）
+
+脚本可能受影响，升级前请核对：
+
+- ⚠️ `capabilities` 默认输出由「中文文本表格」改为 JSON（与全局默认一致）；需要表格请显式加 `--output text`
+- ⚠️ `node update --where` 批量模式不再静默忽略 `--content`，改为显式报错
+- ⚠️ `canvas publish status` 输出新增 `published` 字段
+- ⚠️ `model <key>` 对「不存在」与「存在但无契约」区分错误码（`MOLIAI_NOT_FOUND` / `MOLIAI_UNSUPPORTED`）
+
 ## [0.10.15] - 2026-11-28
 
 ### 新增

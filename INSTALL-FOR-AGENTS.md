@@ -5,7 +5,8 @@
 四条铁律，先读完再动手：
 
 1. **安装完成 ≠ 登录成功**。装好 CLI 只代表可执行文件存在，认证是独立的第二件事。
-2. **不得自动提交收费生成任务**。`moliai run` 会扣减用户的魔力值。没有用户明确指令，只允许 `--dry-run`。
+2. **不得自动提交收费生成任务**。`moliai run`、`group run --execute`、`apply --run`、`extract`、`derive ... --run`
+   与 `moliai voice design` / `voice clone` / `voice tts` 都会扣减用户的魔力值。没有用户明确指令，只允许 `--dry-run`。
 3. **不能自造凭据**。KEY 与 baseUrl 必须由用户提供。不要猜、不要从别处复制、不要尝试默认值。
 4. **不猜、不跳过、不自动重试**。失败就报告失败与错误码，把决定权交回用户。
 
@@ -45,13 +46,13 @@ CLI 是闭源软件，源码不公开，以单文件可执行程序分发。
 **macOS / Linux**
 
 ```bash
-curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.15/install.sh | sh
+curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.16/install.sh | sh
 ```
 
 **Windows（PowerShell）**
 
 ```powershell
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.15/install-boot.ps1 | iex
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.16/install-boot.ps1 | iex
 ```
 
 注意：不要用 `irm .../install.ps1 | iex`。该文件带 UTF-8 BOM，管道进 `Invoke-Expression` 会导致 `ParseException`（PowerShell 5.1 和 7.x 均如此）。`install-boot.ps1` 是无 BOM 的纯 ASCII 引导脚本，负责下载并按 UTF-8 解码执行真正的安装器。
@@ -67,14 +68,14 @@ irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.15/install-boot
 如果执行环境不允许运行远程脚本，先下载审查内容再执行：
 
 ```bash
-curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.15/install.sh -o install.sh
+curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.16/install.sh -o install.sh
 # 检查内容后再执行
 sh install.sh
 ```
 
 ```powershell
 # Windows：下载后执行，install.ps1 在这条路径下是正常的
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.15/install.ps1 -OutFile install.ps1
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.16/install.ps1 -OutFile install.ps1
 # 检查内容后再执行
 .\install.ps1
 ```
@@ -115,7 +116,7 @@ sha256sum -c SHA256SUMS.txt
 > **⚠️ 暂未发布，请勿执行。** `@moliai/cli` 尚未发布到 npm，请使用 2.1 或 2.2 的 GitHub Release 方式安装。以下命令仅供发布后参考。
 
 ```bash
-npm install -g @moliai/cli@0.10.15
+npm install -g @moliai/cli@0.10.16
 ```
 
 包名是 `@moliai/cli`，安装后的命令名是 `moliai`；这条路线需要 Node.js **≥ 20**。
@@ -126,7 +127,7 @@ npm install -g @moliai/cli@0.10.15
 ## 3. 验证安装
 
 ```bash
-moliai --version    # 应输出 0.10.15
+moliai --version    # 应输出 0.10.16
 moliai help         # 应列出命令树
 moliai doctor       # 本机自检，恒以退出码 0 结束，看 data.healthy
 ```
@@ -250,11 +251,16 @@ moliai project list  # 只读接口，验证鉴权链路真的通
   - `MOLIAI_NOT_BOUND` → 当前环境没有可用凭据（没登录过，或默认环境被删了）；用 `moliai env` 看现状，再让用户提供该环境的 KEY
   - `MOLIAI_NETWORK_ERROR` → 网络/DNS/地址错误，确认 `baseUrl` 是否写全（含 `/api`）
 - `project list` 返回空数组是合法结果（账号还没有项目），不代表未授权；未授权会返回 `MOLIAI_AUTH_REQUIRED`
-- `project` 组支持 `list` 与 `create`：建项目用 `moliai project create "<名称>"`（**CLI 只支持 `canvas`/无限画布模式**，会顺带建一张同名画布），
-  没有 `project update` / `project delete`（改名、删除仍需网页端）。传统模式（`novel-promotion`）项目没有画布、CLI 对其无写能力，
-  `--mode novel-promotion` 会直接报 `MOLIAI_ARG_INVALID` 且不创建项目——需要传统模式项目时让用户到网页端创建。
-  创建成功**不会**自动写目录绑定，按输出 `next` 继续；
-  建项目会写入后端数据，先确认 `moliai env` / `--base-url` 指向的环境，不要在用户未同意时向生产环境创建
+- `project` 组支持四个子命令：`list` / `create` / `update` / `delete`
+  - 建项目用 `moliai project create "<名称>"`（**CLI 只支持 `canvas`/无限画布模式**，会顺带建一张同名画布）
+  - 改名 / 改描述 / 迁模式用 `moliai project update <projectId>`（`--name` / `-d, --description` /
+    `--clear-description` / `--mode`；`--mode` 只接受 `canvas`）
+  - 删除项目用 `moliai project delete <projectId> --yes`（软删画布 + 删 COS 文件 + 删项目行，**不可逆**；
+    不带 `--yes` 以退出码 10 拒绝）
+  - 传统模式（`novel-promotion`）项目没有画布、CLI 对其无写能力，
+    `--mode novel-promotion` 会直接报 `MOLIAI_ARG_INVALID` 且不创建项目——需要传统模式项目时让用户到网页端创建。
+  - 创建成功**不会**自动写目录绑定，按输出 `next` 继续；
+  - 建项目、删项目都会写后端数据，先确认 `moliai env` / `--base-url` 指向的环境，不要在用户未同意时向生产环境创建或删除
 
 ## 7. 报告格式
 
@@ -273,7 +279,10 @@ moliai project list  # 只读接口，验证鉴权链路真的通
 
 - 不猜原因：先读 stderr 错误信封的 `error.code` 与 `error.hint`，再决定动作
 - 不跳过失败步骤继续往下走
-- **不自动重试收费操作**：`run` 失败后不要换模型、不要改参数、不要降分辨率重试；把失败原因与 `jobId` / `taskId` 报给用户
+- **不自动重试收费操作**：`run`（含 `group run --execute` / `apply --run`）与 `voice design` / `voice clone` / `voice tts`
+  失败后不要换模型、不要改参数、不要降分辨率重试；把失败原因与 `jobId` / `taskId` 报给用户
+- **`voice` 的 409 更不要重试**：`MOLIAI_CONFLICT`（退出码 9）表示服务端状态已变化，上一次提交可能已经建了任务、预扣了费。
+  重提前先用 `moliai task list` / `moliai voice state` 核查现状，把结论报给用户，由用户决定是否换新的 `--client-request-id` 再提交
 - 网络类错误（`MOLIAI_NETWORK_ERROR` / `MOLIAI_RATE_LIMITED`）可以有限次退避重试，其余错误一律不重试
 - 遇到未登记的错误码直接停止并说明，不要兜底
 
@@ -311,6 +320,14 @@ moliai feedback --symptom "run 提交后一直 queued" \
   必填**（image/video 不传 = 未归档）；**有失败组时退出码是 6 而不是 0**，但 `ok: true` 结果仍完整输出——
   汇报要看 `failed` / `groups[].error`，不要说「全部成功」；**旧链路（image/video）不幂等，重复执行会重复建资产，
   不要自动重试**；先加 `--dry-run` 看计划（不发写请求）
+- 音色节点：`moliai voice catalog` → `moliai voice apply <voice节点> --selection-key <key>`（绑定是同步写，不扣费、没有任务要等）；
+  造音色 `moliai voice design <voice节点> --preview-text "<5–200 字>" --prompt "<描述>" --dry-run`，把报价交给用户、
+  得到同意后再去掉 `--dry-run` 并加 `--max-cost <n>`；
+  克隆 `moliai voice clone <voice节点> --reference-audio <url> --text "这是用于克隆音色的一段测试文本，长度需要超过六十三个可朗读字符的下限，所以这里写得长一些，并且标点和空白都不计入可朗读字符的数量，请务必超过下限。" --dry-run`，
+  合成 `moliai voice tts <节点> --text "<台词>"` 同理。
+  这三个都扣费，`--dry-run` 只报价不提交；结果看 `writeBack.status`，花费用 `moliai voice cost <taskId>` 查。
+  注意 `voice clone` 的 `--text` 下限按**可朗读字符**算（字母/数字逐码点计，标点与空白不计）≥63，短了会 `MOLIAI_ARG_INVALID`；
+  `voice capabilities` 的 `billingEstimate` 只是计费方式（`apiType`/`modelKey`/`mode`/`requiresText`），**不含金额**，报价只能用 `--dry-run` 拿。
 - 视频续写：`moliai derive video-continuation <video节点> --model <k> --from 0 --to 4 --prompt "<下一段剧情>" --dry-run`，
   确认后去掉 `--dry-run` 并加 `--run --duration <秒>`（会扣费，需系统 ffmpeg）。**续写提示词用 `--prompt`**：
   可省略，省略时提交空串、模型自行接续（续写内容不可控）；显式 `--prompt ""` 会报错，要省略就整个不传；

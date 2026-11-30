@@ -2,7 +2,7 @@
 name: moliai-cli-skill
 description: 通过 moliai CLI 调用 MoliAi 能力：命令速查、成本安全规则（run 前必须先 --dry-run 看 estimatedCost）、写操作预演前后对照（--dry-run --diff）、参数校验与 400 可选值处理、破坏性操作确认、批量任务汇总通知、长任务轮询与错误信封解析。
 metadata:
-  version: "0.10.15"
+  version: "0.10.16"
 ---
 
 # MoliAi CLI Skill
@@ -98,6 +98,10 @@ metadata:
 | 复制节点 | `moliai node duplicate <nodeId...> --offset-x 40 --offset-y 40 --dry-run` → 去掉 `--dry-run`（**偏移必填**；媒体不复制只引用；不支持的类型报 `MOLIAI_UNSUPPORTED`） |
 | 加入资产中心 | `moliai node add-to-assets <nodeId...> --folder <folderId>`（voice/audio 必填 `--folder`；image/video 可不传=未归档；**旧链路无幂等，重复执行会重复建资产**；有失败组退出码 6） |
 | 查资产夹（拿 folderId） | `moliai folder list`（默认缩进成树；`--flat` 平铺、`--show-deleted` 含已删除）；输出 5 字段 `id`/`name`/`parentId`/`depth`/`sortOrder` |
+| 音色：读（零扣费） | `moliai voice catalog --scope owned --keyword <kw>`（拿 `selectionKey`）/ `moliai voice state <voice节点>` / `moliai voice capabilities <voice节点>`（看当前模型允许的参数） |
+| 音色：绑定（零扣费、同步） | `moliai voice apply <voice节点> --selection-key <key>`（无任务、不等待、不扣费；`--dry-run` 只校验并展示将要绑定的音色，不发写请求） |
+| 音色：生成（**扣费**，须用户同意） | `moliai voice design <节点> --preview-text "<5–200 字>" --prompt "<音色描述>" --dry-run` → 确认后去掉 `--dry-run --max-cost <n>`；克隆 `voice clone <节点> --reference-audio <url>` 或 `--context-node <audio 节点>` + `--text "这是用于克隆音色的一段测试文本，长度需要超过六十三个可朗读字符的下限，所以这里写得长一些，并且标点和空白都不计入可朗读字符的数量，请务必超过下限。"`；合成 `voice tts <节点> --text "<台词>"` |
+| 音色：查这次花了多少 | `moliai voice cost <taskId> --max-pages 20`（`estimate` / `preDeductedAmount` / `actualAmount` 三件事，查不到是 `null` 不是 0） |
 | 连线 | `moliai connection create <源> <目标>` / `moliai connection list` / 批量删 `moliai connection delete --ids a,b --canvas <canvasId> --yes`（画布必须用 `--canvas`） |
 | 编组 | `moliai group create <节点...> --name "名"` / `moliai group list` / `moliai group merge <g1> <g2> --yes` |
 | 声明式搭建（默认零扣费） | `moliai apply -f plan.json --dry-run --diff` → 确认后 `moliai apply -f plan.json`；加 `--run` 建完即生成（⚠️ 扣费），加 `--prune --yes` 清理组内计划外节点（⚠️ 删除） |
@@ -133,7 +137,8 @@ metadata:
 
 ## 成本安全规则
 
-1. **`run` 前必须先 `--dry-run`**，读 `data.estimatedCost`。这是唯一零成本路径（只调 prepare + billing/estimate，不建任务、不预扣费）。
+1. **提交前必须先 `--dry-run`**（`run` 与 `voice design` / `voice clone` / `voice tts` 同规则），读报价：`run` 看
+   `data.estimatedCost`，`voice` 看 `billing.estimate.amount`。这是唯一零成本路径（只调报价接口，不建任务、不预扣费）。
 2. `estimatedCost` 为 `null` 时**不代表免费**，只代表算不出来；同时看 `warnings` 里的 `ESTIMATE_UNAVAILABLE` / `ESTIMATE_UNSUPPORTED`。若拿不到成本，提交前必须告知用户。
 3. **视频成本 ≈ 单价 × 时长**，`480p` 与 `720p` 单价通常差一倍。改 `duration` 或 `resolution` 后必须重跑 `--dry-run`。
    视频生成（`taskType=video`）必须显式给出 `resolution`：模型参数契约声明了 `default` 时 CLI 会补上并在 `warnings` 里说明（位置：单节点 `run` 在顶层 `warnings`；`group run` 在 `data.nodes[].warnings`、`apply --run` 在 `data.run.nodes[].warnings`，**按顶层读会漏掉**）；
@@ -233,6 +238,38 @@ moliai run --where 'type=image' --max-nodes 1 --explain   # 批量：每个 node
    **默认预览**。`--max-attempts <n>` 默认 1：同一节点最多再重跑一次，超限进 `skipped`
    （`attemptsUsed` 按「本地 run 作业记录数 - 1」推断）。
 6. 命中节点已有产物时**不会自动跳过**（显式选择优先），但 `warnings` 会提示会再次扣费。
+
+## 音色（`voice`：目录 / 绑定 / 造音色 / 克隆 / 合成）
+
+1. **先分清收费与免费**：
+   - 免费：`voice catalog`（音色目录）、`voice state`（节点状态）、`voice capabilities`（当前模型允许的参数）、`voice apply`（绑定）、`voice cost`（查账）。
+   - **收费**：`voice design`（造音色）、`voice clone`（克隆音色）、`voice tts`（合成台词）——都建任务并扣魔力值。
+     **没有用户明确同意不要执行**；执行前先 `--dry-run`，把 `billing.estimate.amount` 报给用户。
+2. `--dry-run` 会真实调 `/billing/estimate` 报价，但不提交、不建作业、不改节点（`writeBack.status = "not-submitted"`）。
+   这是唯一「知道要花多少」的零成本路径。
+3. `--max-cost <n>` 是**提交前**的预估门槛，不是服务端扣费上限：报价超限报 `MOLIAI_BUDGET_EXCEEDED`（退出码 5）且不提交，
+   但实扣由服务端按任务结算。`--no-estimate` 跳过报价，与 `--max-cost` 互斥。
+4. `--wait <秒>`（默认 90，0–90，`0` = 立即返回）是本次进程的等待窗口，不是服务端超时。窗口用完照样拿到 `taskId` / `jobId`，
+   用 `moliai wait <jobId> --max 90` 续等，**不要重提任务**。
+5. **版本号不要手工传**：`design` / `clone` / `tts` / `apply` 从 `voice state` 自动读 `nameState.name` /
+   `nameState.nameRevision` / `revision`，读不到就显式失败，不会猜默认值。
+6. **409（`MOLIAI_CONFLICT`，退出码 9）不要盲重试**：CLI 不会自动重读重提。重提可能已经建了任务、预扣了费——
+   先 `moliai task list` / `moliai voice state` 核查现状、向用户报告，确认后换新的 `--client-request-id` 再提交。
+7. **结果判定看 `writeBack.status`**：只有 `written` 且节点 `latestSpeech.taskId` == 本次 taskId 才有本次 `audio`；
+   `pending` / `superseded` / `not-submitted` 一律 `audio: null`（不会拿节点上的旧音频充数）。
+   `written` 但 `audio` 为 `null` 会有 warning，用 `voice state` 核对。
+8. **TTS 只能合成节点当前绑定的音色**：没有 `--voice-id` / `--voice-provider` / `--model`，换音色先 `voice apply`；
+   当前模型只接受 `text` 与 `instruction`，**没有** `--speed` / `--volume`。节点未绑定音色时报 `MOLIAI_ARG_INVALID`
+   并提示 `moliai voice apply`。
+9. **查花费用 `voice cost <taskId>`**：三件事要分开——`billing.estimate.amount`（提交前报价）、
+   `billing.preDeductedAmount`（任务预扣）、`billing.actualAmount`（交易里查到的实扣）。查不到是 `null` +
+   `status=pending|unavailable`，**不是 0**；`lookupComplete=false` 表示翻页上限（默认 10 页 × 20 条）用完还没找到。
+10. 参数要点：`--preview-text` 必填、5–200 字；`--prompt` ≤500 字且与 `--context-node` 至少给一个；
+    `voice clone` 的 `--text` ≤5000 码点，且**可朗读字符**（字母/数字逐码点计，标点与空白不计）≥63，
+    `--reference-audio` 与 `--context-node` 恰好给一个；
+    `--instruction` 加权长度 ≤100（汉字计 2），只有声明了该参数的模型支持。
+11. 典型闭环：`voice design --dry-run` → 把报价报给用户 → `voice design --max-cost <n>` →
+    `voice tts --text "<台词>" --max-cost <n>` → `voice state` 核对 `writeBack` / `audio` → `voice cost <taskId>` 报实际花费。
 
 ## 派生（`derive`：深度动作捕捉 / 视频续写）
 
@@ -520,6 +557,7 @@ moliai run --where 'type=image' --max-nodes 1 --explain   # 批量：每个 node
 - 无契约的模型：CLI 用 `/api/user/models` 的 `capabilities` 本地校验；显式 `--set` 违规报 `MOLIAI_ARG_INVALID`（退出码 2），继承来的非法参数会被剔除并在 `warnings` 说明。
 - **写错参数会报错并列出可选值**，例如 `参数 resolution 取值非法："4k"，可选值 "480p"/"720p"/"1080p"`。不要盲试组合；先 `moliai model <modelKey>` 看契约，或改 `--dry-run` 看 `parameters` 与 `paramValidation`。
 - `count` 范围 1..4；`--wait` 上限 540 秒；`--deadline` 上限 86400 秒。
+  **例外**：`voice design` / `voice clone` / `voice tts` 的 `--wait` 上限是 **90** 秒（缺省 90，`0` = 提交后立即返回）。
 
 ## 分镜组（`storyboard`：读 + 建组 + 改配置 + 成员操作 + 拼接输入 + 三种清理）
 
@@ -742,6 +780,8 @@ moliai apply -f plan.json --prune --yes           # 搭建 + 清理（删除，2
 - 先读 stderr 错误信封的 `error.code` 与 `error.hint`，不要只看退出码。
 - 退出码：2 参数/绑定/模型选择，3 认证授权，4 网络或限流，5 配额与本地环境，6 任务失败，7 超时，8 登录超时，9 状态冲突（409），10 需确认。
 - 409 报 `MOLIAI_CONFLICT`：按 hint 重新读取最新数据后重试（版本冲突可省略 `--expected-version`、节点已属其他编组先 `group remove-member`），**不要**当成 bug 去反馈。
+  **例外：`voice design` / `voice clone` / `voice tts` 的 409 不要直接重提**——上一次提交可能已经建了任务、预扣了费，
+  先 `moliai task list` / `moliai voice state` 核查再决定（见「音色」节第 6 条）。
 - 参数与环境类错误不重试，按 hint 修正后重跑；网络/限流可有限次退避重试。
 - 不静默兜底：不换模型、不删参数、不跳过失败步骤来"让它跑通"。未知错误码直接停止并向用户说明。
 - 需要上报给后端时用 `moliai feedback --symptom "<现象>" --yes`：自动附带脱敏后的 `doctor` 诊断与本机日志（`~/.moliai/logs/`，只写文件不污染 stdout）。不要在反馈或聊天里贴 token / KEY / `credentials.json` 内容。

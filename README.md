@@ -4,7 +4,8 @@
 
 - 所有命令输出结构化 JSON（也支持 `ndjson` / `text`），便于脚本和 Agent 解析
 - 失败不静默：参数非法会直接报错并列出可选值，不会偷偷换成别的参数或别的模型
-- **只有 `run` 会真实扣费**，`run --dry-run` 是零成本预演
+- **会真实扣费的是生成类命令**：`run`（含批量 `--execute`）、`group run --execute`、`apply --run`、`extract`、`derive ... --run`、`voice design` / `voice clone` / `voice tts`
+- 这些命令的 `--dry-run` 都是零成本预演（`voice` 的 `--dry-run` 仍会调一次 `/billing/estimate` 报价，但不提交任务）
 
 ---
 
@@ -18,10 +19,10 @@
 1. 判断我的系统（Windows / macOS / Linux）和架构
 2. 执行对应的一键安装命令：
    - macOS / Linux：
-     curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.15/install.sh | sh
+     curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.16/install.sh | sh
    - Windows PowerShell：
-     irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.15/install-boot.ps1 | iex
-3. 验证安装：moliai --version（应为 0.10.15）、moliai doctor（看 healthy 是否为 true）
+     irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.16/install-boot.ps1 | iex
+3. 验证安装：moliai --version（应为 0.10.16）、moliai doctor（看 healthy 是否为 true）
 4. 安装 Agent Skill：moliai setup --agent all，然后 moliai setup --check 确认
 5. 把登录命令原样给我，由我本人执行（不要向我要 API KEY，也不要把它写进任何文件或对话）：
    moliai login key --base-url https://dance.aidancevid.com/api
@@ -44,7 +45,7 @@
 | 情况 | 怎么做 |
 |---|---|
 | 有 AI 编程工具（Claude Code / Codex / DSH） | 复制上面那段话给它 |
-| 没有 AI 工具，用命令行 | `curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.15/install.sh \| sh`（Windows 用 `irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.15/install-boot.ps1 \| iex`） |
+| 没有 AI 工具，用命令行 | `curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.16/install.sh \| sh`（Windows 用 `irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.16/install-boot.ps1 \| iex`） |
 | 想自己控制 | 从 [Releases](https://github.com/Mr-cjf/moliai-cli/releases) 手动下载 |
 
 ---
@@ -62,13 +63,13 @@
 macOS / Linux：
 
 ```bash
-curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.15/install.sh | sh
+curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.16/install.sh | sh
 ```
 
 Windows PowerShell：
 
 ```powershell
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.15/install-boot.ps1 | iex
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.16/install-boot.ps1 | iex
 ```
 
 脚本会：识别平台 → 从 Releases 下载对应二进制 → 校验 SHA256 → 安装到 `~/.local/bin`（Windows 为 `%USERPROFILE%\bin`）→ 处理 PATH → 执行 `moliai --version` 验证。
@@ -79,20 +80,20 @@ irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.15/install-boot
 > **Windows PowerShell 中文乱码**：如遇中文输出乱码，先执行
 > `[Console]::OutputEncoding = [Text.Encoding]::UTF8`（只影响当前会话，无需改任何代码或配置）。
 
-可用环境变量覆盖：`MOLIAI_VERSION`（默认 `v0.10.15`）、`MOLIAI_INSTALL_DIR`。
+可用环境变量覆盖：`MOLIAI_VERSION`（默认 `v0.10.16`）、`MOLIAI_INSTALL_DIR`。
 
 不想直接管道执行，可以先下载审查：
 
 ```bash
 # macOS / Linux
-curl -fsSLO https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.15/install.sh
+curl -fsSLO https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.16/install.sh
 less install.sh        # 看完再执行
 sh install.sh
 ```
 
 ```powershell
 # Windows
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.15/install.ps1 -OutFile install.ps1
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.16/install.ps1 -OutFile install.ps1
 notepad install.ps1    # 看完再执行
 .\install.ps1
 ```
@@ -727,7 +728,7 @@ moliai diagnose [canvasId] [--out report.json]
 |---|---|---|
 | `project list` | 列出你的项目：`--limit` 每页条数 1..200（默认 20），`--page` 页码 **从 1 开始**（默认 1）；信封带 `page`（1 起，回显实际传入的页码）/ `count` / `total` / `hasMore`，默认 20 条截断时也能看出还有更多 | `moliai project list --limit 10 --page 1` |
 | `project create` | 创建项目（`--description` / `--mode canvas`；**仅支持 `canvas`/无限画布**，省略时默认 `canvas`；不自动写目录绑定） | `moliai project create "我的项目" --mode canvas` |
-| `project update` | 修改项目名称 / 描述（`--name` / `-d, --description`；只提交显式指定的字段） | `moliai project update <projectId> --name "新名字"` |
+| `project update` | 修改项目名称 / 描述 / 模式（`--name` / `-d, --description` / `--clear-description` / `--mode`；只提交显式指定的字段；`--mode` **只接受 `canvas`**，传其它值本地报 `MOLIAI_ARG_INVALID`，不会提交） | `moliai project update <projectId> --name "新名字"` |
 | `project delete` | 删除项目（需 `--yes`；**不可逆**：软删项目下画布 + 删云端 COS 文件 + 删项目行） | `moliai project delete <projectId> --yes` |
 
 > **CLI 只支持 `canvas`（无限画布）模式**：`--mode` 省略时按 `canvas` 处理（会创建一张同名画布并把 id 回填到输出的
@@ -756,12 +757,26 @@ moliai diagnose [canvasId] [--out report.json]
 > | `project create "名字"`（不传 `--description`） | 创建时**没有描述**（请求体不带 `description`，后端存 null） |
 > | `project create "名字" -d ""` 或 `-d "   "` | **等同于不传**：不设置该字段（新建时本来就没有描述，不存在「清空」） |
 > | `project update <id> -d ""` | **清空**描述（提交 `description: null`） |
+> | `project update <id> --clear-description` | **清空**描述（专用开关，提交 `description: null`；跨 shell 可靠） |
 > | `project update <id>`（不传 `-d`） | **保持**原描述不变（只提交显式给出的字段） |
 >
 > 补充：`-d "   "`（只有空白）与 `-d ""` 效果相同——描述按 trim 后长度判定。但**两边落点不同**：
 > `project create` 传空串/全空白 = **不设置**（新建时没有原值可清），`project update` 传空串/全空白 = **清空**（提交 `null`）。
 > `project create --help` 的 `-d` 说明即为此：`项目描述（最多 500 字符）；不传则不设置该字段，传空串或全空白等同于不设置`。
-> 其它可清空字段同理：`node update --content ""` 清空文本节点内容；`group update` 的清空用**专用开关** `--clear-name`（`--name ""` 会直接报错，不要混用）。
+>
+> **清空字段的三种等效写法（推荐第一种，跨 shell 可靠）**：
+>
+> | 写法 | 说明 |
+> |---|---|
+> | `--clear-description` | 专用开关（`node update --clear-content`、`connection update --clear-label` 同理） |
+> | `--description=` | 等号后留空 |
+> | `-d " "` | 传一个空格（会被 trim） |
+>
+> **不要写 `-d ""`**：Windows PowerShell 5.1 与 7.3 之前会丢弃传给原生 exe 的空字符串参数，令牌根本没进进程，
+> CLI 看到的是「选项没有取值」——看起来像 CLI 的 bug，其实是 shell 行为。等号写法与专用开关不受影响。
+>
+> 其它可清空字段同理：`node update --clear-content`（等价 `--content=` / `--content " "`）清空文本节点内容；
+> `group update` 的清空用**专用开关** `--clear-name`（`--name ""` 会直接报错，不要混用）。
 >
 > **例外：`connection update --label ""` 不是「置 NULL」**。后端 `PATCH /api/canvases/{canvasId}/connections/{connId}` 的实现是
 > `if (label != null) entity.setLabel(label)`（`CanvasApiService#updateConnection`），即：
@@ -769,14 +784,15 @@ moliai diagnose [canvasId] [--out report.json]
 > | 用法 | 后端实际结果 |
 > |---|---|
 > | 不传 `--label` | 保持原标签（请求体不带 `label`） |
-> | `--label ""` | 标签存为**空字符串**（`canvas_node_connections.label = ''`，字段非 NULL；前端/画布显示为无标签） |
+> | `--clear-label` / `--label=` | 标签存为**空字符串**（`canvas_node_connections.label = ''`，字段非 NULL；前端/画布显示为无标签） |
 > | `--label "null"` 之类 | 按普通文本存 |
 >
 > 后端没有把 `label` 置为 `NULL` 的入口（PATCH 里 `null` 与「不传」等价 = 不修改），所以 CLI 只能传空串。
-> 依赖 `label === null` 判断「无标签」的下游逻辑，在有 `--label ""` 写过的连线上会看到 `''`。
+> 依赖 `label === null` 判断「无标签」的下游逻辑，在有 `--label ""`（或 `--clear-label`）写过的连线上会看到 `''`。
 >
 > **`connection create --label` 同理**：`create` 不传 `--label` = 创建时无标签（请求体不带 `label`，后端存 `null`）；
-> `--label ""` = 标签存为**空字符串**（`label = ''`），后端没有创建时置 `NULL` 的入口。要「无标签」就直接省略 `--label`。
+> `--label ""`（PowerShell 5.1 下用 `--label=`）= 标签存为**空字符串**（`label = ''`），后端没有创建时置 `NULL` 的入口。
+> 要「无标签」就直接省略 `--label`（`connection create` 没有 `--clear-label`：省略即不设置）。
 
 ### 画布
 
@@ -821,12 +837,17 @@ moliai diagnose [canvasId] [--out report.json]
 | `canvas publish` | 提交发布审核（PUT `publish-settings`）。`--name` 必填；`--video` 与 `--video-node` 二选一；`--public` / `--no-public` **必须显式二选一**（PUT 全量覆盖）；写操作需 `--yes` | `moliai canvas publish <canvasId> --name "我的短片" --video-node <nodeId> --public --yes` |
 | `canvas publish list` | 发布列表。`--type my`（默认，需登录，含 `total`）/ `--type public`（公开池，免登录，元素是精简视图且**无 `total`**） | `moliai canvas publish list --type public --size 5` |
 | `canvas publish show` | 公开发布详情（精简视图）。只有 `approved` 且上架的发布可见，未过审一律 404 | `moliai canvas publish show <publishId>` |
-| `canvas publish status` | 某张画布的发布状态：拉取「我的发布」全量分页后按 `canvasId` 匹配，取不全显式失败 | `moliai canvas publish status <canvasId>` |
+| `canvas publish status` | 某张画布的发布状态：逐页扫描「我的发布」，按 `canvasId` 命中即停；从未发布返回 `published: false`（正常结果，不是错误） | `moliai canvas publish status <canvasId>` |
 | `canvas publish copy` | 复制公开作品到自己账号（`clientRequestId` 自动生成，幂等） | `moliai canvas publish copy <publishId>` |
 | `canvas unpublish` | 取消发布（后端无该接口，显式报 `MOLIAI_UNSUPPORTED`） | `moliai canvas unpublish <canvasId>` |
 
 > `--video-node` 会把节点 `mediaUrl` 归一成公网 CDN 直链；`asset://` 与 `/m/{id}` 形态无法归一，
 > 会显式失败并提示改用 `--video <url>`。发布输出与 `warnings` 都会声明「已提交审核、当前未对外可见」。
+>
+> **`canvas publish status` 的 `published`**：后端没有「按 canvasId 查状态」的端点，CLI 只能逐页扫「我的发布」
+> （返回该用户全部记录）。从未发布的画布返回 `published: false`，其余字段全为 `null`——这是**正常结果**，
+> 不是错误（脚本据此区分「未发布」与「参数用错」）。命中即停，不会为了一张画布扫全量；若扫完分页上限
+> （50 页 × 100 条）仍未命中且列表未取完，则以 `MOLIAI_INTERNAL_ERROR` 显式失败——只看了一部分就说「未发布」是假结论。
 
 ### 作品分享
 
@@ -851,7 +872,7 @@ moliai diagnose [canvasId] [--out report.json]
 |---|---|---|
 | `node list` | 列出节点（`--type` / `--name-like` / `--status` / `--group` / `--has-result` / `--no-has-result` / `--edit-mode` / `--model` / `--sort` / `--limit`，全部客户端过滤） | `moliai node list --type image --status completed` |
 | `node create` | 创建节点（`-t` 必填，`--x/--y` 必填；`-t super_resolution` 时 `--super-resolution-type` 必填；`--content` / `--edit-mode` / `--fit-mode` / `--prompt-preset` / `--layout-preset` / `--angle-preset` / `--auto-link` 可选） | `moliai node create "开场画面" -t image --x 0 --y 0` |
-| `node update` | 修改名称/坐标/文本/挂载素材/编辑模式/填充模式/超分类型/预设/自动链接，以及**生成参数**（`--model` / `-s, --set` / `--clear-params`）；带 `--where` 时批量改生成参数（批量模式用 `--canvas` 指定画布） | `moliai node update <nodeId> -s ratio=9:16` |
+| `node update` | 修改名称/坐标/文本（`--content` / `--clear-content`）/挂载素材/编辑模式/填充模式/超分类型/预设/自动链接，以及**生成参数**（`--model` / `-s, --set` / `--clear-params`）；带 `--where` 时批量改生成参数（批量模式用 `--canvas` 指定画布） | `moliai node update <nodeId> -s ratio=9:16` |
 | `node delete` | 删除节点：`<nodeId>` / `--where '<表达式>'` / `--ids a,b` **三选一**；`--canvas <canvasId>` 指定画布（批量模式必须用它，位置参数会被当成 nodeId）；`--dry-run` 预览，`--max-nodes` 控制选择器上限（**仅 `--where` 模式**，单节点模式传了会 `MOLIAI_ARG_INVALID`）；24 小时内可恢复 | `moliai node delete --where 'type=video&status=failed' --yes` |
 | `node show` | 输出**单个节点的完整原始字段**（零裁剪，约 50 个字段）；`--connections` 额外附带与该节点相关的连线（变体形态） | `moliai node show <nodeId> --connections` |
 | `node duplicate` | 按画布真实 id 复制子图：`<nodeId...>` / `--ids a,b` / `--where '<表达式>'` 三选一；`--offset-x` / `--offset-y` **必填**；`--connections none\|internal\|incoming\|all`；`--dry-run` 预览 | `moliai node duplicate <nodeId> --offset-x 40 --offset-y 40` |
@@ -1186,13 +1207,100 @@ moliai node add-to-assets <nodeId> --folder <folderId> --dry-run
 - 链路 B 单次最多 100 个节点（后端上限，超出本地先拒绝并提示分批）
 
 
+### 音色（voice）
+
+| 命令 | 说明 | 最小示例 |
+|---|---|---|
+| `voice catalog` | 统一音色目录（系统内置 / 我的 / 共享），拿 `selectionKey`：`--scope all\|system\|owned\|shared`、`--keyword <文本>`、`--page <n>`（**从 1 开始**）、`--page-size <n>`（1–100，默认 20） | `moliai voice catalog --scope owned --keyword 女声` |
+| `voice state` | 读 voice 节点的完整状态（`nameState` / `revision` / `binding` / `latestSpeech`） | `moliai voice state "旁白"` |
+| `voice capabilities` | 读该节点当前模型的能力、可传参数与**计费方式**（`models[].fields` / `billingEstimate`）；`billingEstimate` 只有 `apiType` / `modelKey` / `mode` / `requiresText`，**不含金额** | `moliai voice capabilities "旁白"` |
+| `voice design` | **生成新音色**（文字描述 → 音色，试听文本随节点回写）💰 | `moliai voice design "旁白" --prompt "低沉中年男声" --preview-text "你好，我是旁白"` |
+| `voice clone` | **克隆音色**（参考音频 → 音色）💰；`--text` 按**可朗读字符**（字母/数字，标点/空白不计）≥63 | `moliai voice clone "旁白" --reference-audio https://…/sample.wav --text "这是用于克隆音色的一段测试文本，长度需要超过六十三个可朗读字符的下限，所以这里写得长一些，并且标点和空白都不计入可朗读字符的数量，请务必超过下限。"` |
+| `voice tts` | **用节点当前绑定的音色合成台词**💰 | `moliai voice tts "旁白" --text "第一句台词"` |
+| `voice apply` | 把目录里的音色绑定到节点（同步写、无任务、不扣费） | `moliai voice apply "旁白" --selection-key builtin:xxx` |
+| `voice cost` | 按 taskId 查这次任务的预扣与实际消费 | `moliai voice cost <taskId> --max-pages 20` |
+
+`<nodeRef>` 可以是节点 id 或节点名称；`[canvasId]` 省略时按 `MOLIAI_CANVAS` → `.moliai/config.json`（`moliai canvas use`）解析。节点必须是 `voice` 类型，否则本地直接报 `MOLIAI_ARG_INVALID`。
+
+**1）三个命令会扣费**
+
+`voice design` / `voice clone` / `voice tts` 会创建任务并扣魔力值；`voice catalog` / `state` / `capabilities` / `apply` / `cost` 不产生费用。
+
+**2）`--dry-run` 会真实报价，但不提交**
+
+做定位、本地校验、真调 `POST /billing/estimate` 拿金额（这是它的全部价值），然后停：不提交、不建作业、不改节点，输出 `writeBack.status = "not-submitted"`。
+
+**3）`--max-cost` 是提交前的门槛，不是服务端硬上限**
+
+报价 > 上限 → `MOLIAI_BUDGET_EXCEEDED`（退出码 5），未提交、未扣费。它**不保证**最终实扣不超过这个数（服务端按任务实际结算）。与 `--no-estimate` 互斥；预估拿不到时带 `--max-cost` 会直接拒绝提交，不会「预估失败就放行」。
+
+**4）`--wait <秒>` 是本次进程的等待窗口**
+
+默认 90，允许 0–90；`0` = 提交后立刻返回。**不是服务端任务超时**——窗口用完命令照样返回 `taskId` / `jobId`，用 `moliai wait <jobId> --max 90` 续等。
+
+**5）版本号不用手工传**
+
+`design` / `clone` / `tts` / `apply` 会自己读 `voice state` 的 `nameState.name`、`nameState.nameRevision` 与 `revision` 当乐观锁；读不到就显式失败，不猜默认值。用户不需要也不应该手工传版本参数。
+
+**6）409 不会自动重试**
+
+状态冲突报 `MOLIAI_CONFLICT`（退出码 9）。CLI **不会**重读再重提：重提可能已经建了任务、预扣了费。先核查已有任务与节点状态（`moliai task list` / `moliai voice state`），确认后换新的 `--client-request-id` 再提交。`voice tts` 若能力快照里的 `nodeRevision` 与节点当前 `revision` 不一致，也直接报 409 交给你判断。
+
+**7）三个金额是三件不同的事**
+
+| 字段 | 含义 |
+|---|---|
+| `billing.estimate.amount` | 提交前报价（`/billing/estimate`） |
+| `billing.preDeductedAmount` | 任务预扣（task 的 `payload.billingAmount`） |
+| `billing.actualAmount` | 交易里查到的实际消费（`/user/transactions` 按预扣交易 id 精确匹配） |
+
+查不到就是 `null`，`billing.status` 为 `pending` / `unavailable`——**不是 0**。`lookupComplete: false` 表示扫描页数用完了还没找到，金额不能当结论。
+
+**8）`writeBack.status` 决定 `audio` 是否为 null**
+
+| `writeBack.status` | 含义 | `audio` |
+|---|---|---|
+| `not-submitted` | dry-run，没提交 | `null` |
+| `pending` | 任务未完成 / 失败 / 尚未回写 | `null` |
+| `written` | 任务完成且节点 `latestSpeech.taskId` == 本次 taskId | 本次产物；节点没给地址时为 `null` + warning |
+| `superseded` | 任务完成，但节点已被后续操作接管 | `null`（本次音频**不会**作为产物返回） |
+
+CLI 不会拿节点上的旧音频充数。`written` 但 `audio` 为 `null` 会有 warning，用 `voice state` 核对。
+
+**9）TTS 只合成节点当前绑定的音色**
+
+没有 `--voice-id` / `--voice-provider` / `--model`：换音色先 `moliai voice apply`。当前 TTS 模型只接受 `text` 与 `instruction` 两个参数，**没有** `--speed` / `--volume` 这类选项。
+
+**10）一个完整闭环**
+
+```powershell
+# 1. 造音色（先看报价）
+moliai voice design "旁白" --preview-text "试听预览文本" --prompt "低沉中年男声" --dry-run
+
+# 2. 真提交
+moliai voice design "旁白" --preview-text "试听预览文本" --prompt "低沉中年男声" --max-cost 1
+
+# 3. 合成台词
+moliai voice tts "旁白" --text "第一句台词" --max-cost 1
+
+# 4. 核对产物与花费
+moliai voice state "旁白"
+moliai voice cost <taskId>
+```
+
+`voice design` 的 `--prompt` 与 `--context-node` 至少给一个（描述也可以来自上游 text 节点），`--preview-text` 必填、5–200 字；`voice clone` 的 `--reference-audio` 与 `--context-node` 恰好给一个。
+
+`voice clone` 的 `--text` 上限 5000 码点，**下限按「可朗读字符」算**：只有字母（含汉字）与数字计入，标点、空白、符号都不算——最少 63 个，否则本机直接 `MOLIAI_ARG_INVALID`（退出码 2，`details.readableChars` / `minReadableChars` 给出实际值与下限），不发请求、不扣费。
+
+`voice capabilities` 的 `billingEstimate` 是**计费方式说明**（`apiType` / `modelKey` / `mode=flat|perCharacter` / `requiresText`），**没有金额**；要知道这次要花多少，必须跑 `voice design|clone|tts --dry-run`。
+
 ### 连线
 
 | 命令 | 说明 | 最小示例 |
 |---|---|---|
 | `connection create` | 建手工连线（起点/终点支持 nodeId 或节点名；同 source+target 幂等） | `moliai connection create "上游" "下游" --label "节奏"` |
 | `connection list` | 列出连线（`--source` / `--target` / `--type manual\|derivation`） | `moliai connection list --source "上游"` |
-| `connection update` | 改连线样式（`--label` / `--style` / `--color` / `--arrow` / `--no-arrow`）；`--dry-run --diff` 可先看前后对照 | `moliai connection update <connId> --color "#ff0000"` |
+| `connection update` | 改连线样式（`--label` / `--clear-label` / `--style` / `--color` / `--arrow` / `--no-arrow`）；`--dry-run --diff` 可先看前后对照 | `moliai connection update <connId> --color "#ff0000"` |
 | `connection delete` | 删单条（`--yes`）或批量（`--ids`，幂等 + 24h 可恢复）；批量用 `--canvas <canvasId>` 指定画布 | `moliai connection delete --ids id1,id2 --canvas <canvasId> --yes` |
 | `connection restore` | 恢复批量删除的连线（24 小时内） | `moliai connection restore <deletionOperationId>` |
 
@@ -2029,9 +2137,17 @@ moliai storyboard stitch "第一幕分镜" -o ./第一幕.png --keep-inputs ./�
 > 可用模型由账号配置决定，CLI 不提供写入口。
 
 > **模型能力矩阵（`capabilities`）**：`moliai capabilities [--model <modelKey>]` 展示各模型的时长/分辨率/生成模式/素材上限与参数契约。
+> **默认输出 JSON 信封**（与全局 `--output` 的 `json` 默认值一致）；要看表格加 `--output text`。
 > 其中 `firstlastframe` **不随 `GET /api/user/models` 返回**（服务端用它做提交校验，不对外投影），CLI 输出恒为 `null`、
-> 文本模式显示「未提供」——表示**未知**，不是「不支持」。判断首尾帧/参考能力请以
+> `--output text` 时显示「未提供」——表示**未知**，不是「不支持」。判断首尾帧/参考能力请以
 > `videoPricingTiers[].when.generationMode` 为准。
+>
+> `model <modelKey>` 会先查模型目录，把「模型不存在」与「没有参数契约」区分开：
+> 既不在 `/cli/models` 也不在 `/user/models` → `MOLIAI_NOT_FOUND`（退出码 2，模型不存在或对当前账号不可见）；
+> 对账号可见但没有 CLI 参数契约（`schemaAvailable=false`，或只出现在 `/user/models` 的 llm/audio 等模态）
+> → `MOLIAI_UNSUPPORTED`（退出码 5，该模型未配置参数契约）。
+> 后端把这两种情况合并成同一个 404，不区分模型是否存在（避免泄露可用性），所以区分由 CLI 侧完成；
+> 注意 `/cli/models` **只覆盖 image/video 等媒体模型**，llm/audio 等模态永远不会出现在该端点。
 
 ### 任务
 
@@ -3194,8 +3310,12 @@ Remove-Item Env:MOLIAI_JSON_NO_ESCAPE
 
 - **现象**：返回 `MOLIAI_UNSUPPORTED`。可提交的只有 `image` / `portrait_texture` / `three_view` / `nine_grid` / `panorama_image` / `video` / `video_synthesis` / `text`。
 - **原因**：只允许已验证过的类型，避免产生未验证的生成任务。
-- **怎么办**：`super_resolution` / `extract_*` / `audio` / `voice` 请用网页端操作（`extract_*` 用 `moliai extract`）；
+- **怎么办**：`super_resolution` / `extract_*` / `audio` / `voice` 不走 `run`（`extract_*` 用 `moliai extract`，`voice` 用下面的 `moliai voice` 命令组）；
   深度动作捕捉与视频续写用 `moliai derive depth-capture` / `moliai derive video-continuation`（创建节点），需要生成时再加 `--run`。
+
+> `voice` 节点现在有专用命令组：`moliai voice design` / `clone` / `tts`（会扣费，先 `--dry-run`）、
+> `moliai voice catalog` / `state` / `capabilities` / `apply` / `cost`（不扣费），详见[音色（voice）](#音色voice)。
+> 这几个 voice 命令是节点级操作，**不能**用 `moliai run` 代替；`audio` 节点的生成仍请在网页端操作。
 
 ### 8. 没有 3D 导演台
 

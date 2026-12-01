@@ -46,13 +46,13 @@ CLI 是闭源软件，源码不公开，以单文件可执行程序分发。
 **macOS / Linux**
 
 ```bash
-curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.17/install.sh | sh
+curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.18/install.sh | sh
 ```
 
 **Windows（PowerShell）**
 
 ```powershell
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.17/install-boot.ps1 | iex
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.18/install-boot.ps1 | iex
 ```
 
 注意：不要用 `irm .../install.ps1 | iex`。该文件带 UTF-8 BOM，管道进 `Invoke-Expression` 会导致 `ParseException`（PowerShell 5.1 和 7.x 均如此）。`install-boot.ps1` 是无 BOM 的纯 ASCII 引导脚本，负责下载并按 UTF-8 解码执行真正的安装器。
@@ -68,14 +68,14 @@ irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.17/install-boot
 如果执行环境不允许运行远程脚本，先下载审查内容再执行：
 
 ```bash
-curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.17/install.sh -o install.sh
+curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.18/install.sh -o install.sh
 # 检查内容后再执行
 sh install.sh
 ```
 
 ```powershell
 # Windows：下载后执行，install.ps1 在这条路径下是正常的
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.17/install.ps1 -OutFile install.ps1
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.18/install.ps1 -OutFile install.ps1
 # 检查内容后再执行
 .\install.ps1
 ```
@@ -111,23 +111,18 @@ sha256sum -c SHA256SUMS.txt
 - Windows：点「更多信息」→「仍要运行」
 - macOS：`xattr -dr com.apple.quarantine ./moliai`，或在「系统设置 → 隐私与安全性」中点「仍要打开」
 
-### 2.3 npm（⚠️ 暂未发布，不要用这条路安装）
+### 2.3 npm（⚠️ 当前不可用，不要用这条路安装）
 
-> **⚠️ 暂未发布，请勿执行。** `@moliai/cli` 尚未发布到 npm，请使用 2.1 或 2.2 的 GitHub Release 方式安装。以下命令仅供发布后参考。
+`@moliai/cli@0.10.18` **尚未发布到 npm**（`npm view @moliai/cli` 直接返回 404），`npm install -g @moliai/cli` / `npx @moliai/cli` 现在都会失败——**不要尝试 npm 安装或升级**，装 CLI 只能用 2.1 一键安装脚本或 2.2 手动下载。
 
-```bash
-npm install -g @moliai/cli@0.10.17
-```
+包名是 `@moliai/cli`，安装后的命令名是 `moliai`；等它将来真正发布到 npm 后，这条路线才需要 Node.js **≥ 20**。
 
-包名是 `@moliai/cli`，安装后的命令名是 `moliai`；这条路线需要 Node.js **≥ 20**。
-
-全局安装失败（权限不足）时**不要**自行改用 `sudo` 或修改 npm prefix——先报告错误原文，由用户决定。
-用户坚持走 npm 但装不上时，如实说明「npm 包暂未发布/不可用」，引导回 2.1 一键脚本或 2.2 手动下载，**不要**尝试从源码构建。
+用户坚持走 npm 时，如实说明「npm 包尚未发布、不可用」，引导回 2.1 一键脚本或 2.2 手动下载；**不要**尝试从源码构建，也不要为了绕开 npm 去改全局 prefix 或加 `sudo`。
 
 ## 3. 验证安装
 
 ```bash
-moliai --version    # 应输出 0.10.17
+moliai --version    # 应输出 0.10.18
 moliai help         # 应列出命令树
 moliai doctor       # 本机自检，恒以退出码 0 结束，看 data.healthy
 ```
@@ -283,6 +278,13 @@ moliai project list  # 只读接口，验证鉴权链路真的通
   失败后不要换模型、不要改参数、不要降分辨率重试；把失败原因与 `jobId` / `taskId` 报给用户
 - **`voice` 的 409 更不要重试**：`MOLIAI_CONFLICT`（退出码 9）表示服务端状态已变化，上一次提交可能已经建了任务、预扣了费。
   重提前先用 `moliai task list` / `moliai voice state` 核查现状，把结论报给用户，由用户决定是否换新的 `--client-request-id` 再提交
+- **`run` 撞上 `CANVAS_TARGET_NODE_GENERATION_IN_PROGRESS` 也一样不重试**：目标节点被生成保护占用时，
+  CLI 已按 `details.taskId` 只读查过一次任务状态（`details.conflictTask`；查不到时是 `details.conflictTaskLookupError`）。
+  把 `conflictTask` 的 `taskId` / `status` 报给用户，由用户判断是接手该任务（`moliai task watch <taskId>` /
+  `moliai download --task <taskId>`）还是等它结束后再提交——409 本身不能说明本次任务是否已创建，
+  **不要自己重发提交，也不要凭猜测补造作业记录或手工补建任务**。
+  `details.taskId` 为空时不要执行 `task get`；只有本次请求确实带了 `--client-request-id` 才用它配合 `traceId` 核对归属
+  （`details` 里没有 `clientRequestId` 不能反推「请求没带幂等键」，服务端可能未回填），两边都没记录就把 `taskId` / `traceId` 报给用户
 - 网络类错误（`MOLIAI_NETWORK_ERROR` / `MOLIAI_RATE_LIMITED`）可以有限次退避重试，其余错误一律不重试
 - 遇到未登记的错误码直接停止并说明，不要兜底
 
@@ -309,6 +311,19 @@ moliai feedback --symptom "run 提交后一直 queued" \
 
 - 只读探索：`moliai project list` → `moliai canvas list -w <projectId>` → `moliai node list`
   （账号还没有项目时用 `moliai project create "<名称>"` 创建；`canvas create` / `node create` 等写命令也在 CLI 里）
+- 改画布名 / 复制画布（**需要后端已部署对应路由**，未部署时命令会直接失败）：`moliai canvas rename "<新名>" [canvasId]`（只改名称，id 与目录绑定不变）、
+  `moliai canvas copy [canvasId] --name "<副本名>"`（在**源项目**里新建一张副本，不新建项目、**不自动绑定**，
+  按输出 `next` 执行 `canvas use`）。`rename` 撞 409 `CANVAS_VERSION_CONFLICT` 时 CLI 不自动重读重发——
+  先 `moliai canvas show <canvasId>` 看最新名称与版本，确认用户意图后再重新执行（该命令**没有** `--expected-version`，
+  别建议用户加这个参数）；2xx 但回执缺字段同样算结果未知，也是先 `canvas show` 核对。
+  `copy` 无 `clientRequestId`、无后端幂等，超时 / 断连 / 5xx / 响应缺字段时结果未知，
+  先 `moliai canvas list --project <源projectId>` 核对有没有新副本（不知道 `projectId` 就先 `canvas show <源canvasId>` 取，
+  不要猜 id），**不要直接重发**（会多出一份副本），也别断言「没复制」。省略 `--name` 时后端才按
+  「源名 + `- 副本`」生成；显式空白名 CLI 本地就拒（`MOLIAI_ARG_INVALID`），别用空白代替省略。
+  源画布正在生成时后端直接返回 404（`MOLIAI_NOT_FOUND`，不区分
+  「不存在」与「生成中不可写」），含续写节点时返回 409 `CANVAS_REFERENCE_MEDIA_CHANGED`——这些都是明确拒绝，
+  等条件满足再提交，不要重试（只读画布、没有归属项目的历史画布同样是 404，也没开始复制）。源数据结构引用破损
+  （引用不存在的节点 / 编组）时是 **5xx 整笔失败并回滚**，不是 409，别按「稍后重试」处理。
 - 看模型与参数：`moliai model list` / `moliai model <modelKey>`
 - 生成预演（零成本）：`moliai run <node> --dry-run --model <k> --prompt "<p>"`
 - 真实提交需要用户明确同意，并先展示 `--dry-run` 的 `estimatedCost` 与 `warnings`

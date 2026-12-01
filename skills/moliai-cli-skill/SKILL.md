@@ -2,7 +2,7 @@
 name: moliai-cli-skill
 description: 通过 moliai CLI 调用 MoliAi 能力：命令速查、成本安全规则（run 前必须先 --dry-run 看 estimatedCost）、写操作预演前后对照（--dry-run --diff）、参数校验与 400 可选值处理、破坏性操作确认、批量任务汇总通知、长任务轮询与错误信封解析。
 metadata:
-  version: "0.10.17"
+  version: "0.10.18"
 ---
 
 # MoliAi CLI Skill
@@ -77,7 +77,7 @@ metadata:
 
 - **只有用户要求升级时才执行 `moliai update`**：它会替换正在使用的二进制，Windows 下 CLI 会直接退出（`replaced=false`，更新由 `.update.bat` 在后台完成）。汇报时要说明"CLI 将退出，更新在后台完成"，并提醒用户重新执行 `moliai --version` 确认。
 - 仓库优先级：`--repo` > `MOLIAI_UPDATE_REPO` > 配置 `updateRepo` > 默认 `Mr-cjf/moliai-cli`。`github.com` 下载域名不通时用 `--repo` 指向镜像，**不要**改代码或跳过校验。
-- `MOLIAI_UNSUPPORTED`（"当前不是单文件二进制安装"）= npm/源码安装，改用 `npm i -g @moliai/cli@latest` 或安装脚本，不要试图继续自动更新。
+- `MOLIAI_UNSUPPORTED`（"当前不是单文件二进制安装"）= npm/源码安装，改用安装脚本按版本重装（`install.sh` / `install-boot.ps1`），不要试图继续自动更新；`@moliai/cli` 尚未发布到 npm，`npm i -g @moliai/cli@latest` 不可用。
 - `MOLIAI_UNSUPPORTED`（"当前平台不支持自更新"）= 该平台无发布产物，改用安装脚本按版本重装。
 - `MOLIAI_NETWORK_ERROR`（404 / 下载失败 / SHA256 不匹配）= 如实上报，不自动换源、不跳过校验；SHA256 不匹配时已删除临时文件。
 
@@ -89,6 +89,7 @@ metadata:
 | 身份/连通性 | `moliai whoami`（`data.balance` 是真实余额，`quota` 只是本地占位） |
 | 项目 → 画布 | `moliai project list` → `moliai canvas list -w <projectId>`（等价写法 `--project <projectId>`）；没有项目时 `moliai project create "<名称>"`（**CLI 只支持 `canvas`/无限画布模式**，顺带建一张同名画布；传统模式 `novel-promotion` 项目没有画布、CLI 无法操作，会直接报错，请到网页端创建；不自动写目录绑定，按输出 `next` 继续）。`project list` 分页：`--limit` 每页 1..200（默认 20）、`--page` **从 1 开始**；信封带 `page`（1 起，回显实际传入页码）/ `count` / `total` / `hasMore`，**`hasMore=true` 就是还有下一页**，别把默认 20 条当成全部项目 |
 | 绑定画布到当前目录 | `moliai canvas use <canvasId>` |
+| 改画布名 / 复制画布（需后端已部署对应路由） | `moliai canvas rename "<新名>" [canvasId]`（只改名称，id 与绑定不变；409 `CANVAS_VERSION_CONFLICT` 不自动重试，先 `canvas show` 核对再重新执行）/ `moliai canvas copy [canvasId] --name "<副本名>"`（同项目内新建副本，**不自动绑定**，按输出 `next` 执行 `canvas use`；无幂等键，报错不等于没复制，先 `canvas list --project <源projectId>` 核对） |
 | 看画布与节点 | `moliai canvas show` / `moliai node list --limit 200` |
 | 画布体检（只读，零扣费） | `moliai diagnose` → 先看 `data.source`（`server` = 后端 Doctor 报告，`local` = 后端无该路由时的本地降级）；再按 `empty` / `failed` / `rerunnable` 查看问题，`--out report.json` 落盘 |
 | 按条件筛节点 | `moliai node list --status completed --has-result` / `--group "<组名>"` / `--sort y --limit 20` |
@@ -238,6 +239,33 @@ moliai run --where 'type=image' --max-nodes 1 --explain   # 批量：每个 node
    **默认预览**。`--max-attempts <n>` 默认 1：同一节点最多再重跑一次，超限进 `skipped`
    （`attemptsUsed` 按「本地 run 作业记录数 - 1」推断）。
 6. 命中节点已有产物时**不会自动跳过**（显式选择优先），但 `warnings` 会提示会再次扣费。
+
+## 提交撞上「目标节点生成保护」409（`CANVAS_TARGET_NODE_GENERATION_IN_PROGRESS`）
+
+`run`（单节点与 `--execute` 批量）提交时，服务端认为目标节点有进行中的生成（或保护未释放）会返回这个 409，
+CLI 报 `MOLIAI_CONFLICT`（退出码 9），**不自动重发**。CLI 只做一次只读补偿查询：
+
+- `details.taskId` 非空 → 按它 `GET /tasks/{taskId}`，成功时 `details.conflictTask = { taskId, status, progress }`，
+  message 里注明当前状态；查询失败只写 `details.conflictTaskLookupError`（原始 `serverCode` / `traceId` 保留）。
+- `details.taskId` 为空 → 不做查询，直接返回原 409。
+
+判定步骤（**不要只看退出码 9 就重发**）：
+
+1. `conflictTask` 非空：这个任务可能是**本次请求已被受理**（服务端建了任务才占用节点），
+   也可能是别的任务占着节点。用 `moliai task get <taskId>`（或 `task watch`）看它的 `type` / `payload` / `clientRequestId`
+   与本次是否一致——一致就用 `moliai task watch <taskId>` 等它到终态、`moliai download --task <taskId>` 取产物，
+   **不要再提交**（批量模式落的是 `taskId=null` 的失败尝试，`moliai wait` 对它直接报错，用不上）；不一致才等它结束/取消。
+2. `conflictTask` 为空且 `details.taskId` 为空：服务端没给任务标识，**不要**执行 `task get`。归属核对是条件化的——
+   只有本次请求侧确实带了 `clientRequestId`（你自己的记录里有）时，才用它配合 `traceId` 核对
+   （`moliai task list --client-request-id <id>` 按幂等键找回）；`details` 里没有 `clientRequestId`
+   **不能**反推「本次请求没带幂等键」（服务端可能未回填）。两边都没有记录时，保留 `taskId` / `traceId`
+   请服务端核对，**核对清楚之前不要重发，也不要手工补建任务**。
+3. **HTTP 409 本身不能证明「本次任务已创建」或「未创建」**，不要据此断言成功或失败；批量模式会落一条
+   `taskId=null` 的失败尝试记录，那只是「这次没拿到任务 id」，不是「远端没建任务」的证据。
+4. 批量模式该节点计入 `failed`，其余节点按 `--continue-on-error` 决定是否继续；不要把整批重跑一遍。
+
+`extract` 撞同一互斥时行为不同：CLI 改写成 `MOLIAI_ARG_INVALID`（退出码 2）+ `details.runningTaskId`，
+不做补偿查询，确认归属后自行决定重试时机。
 
 ## 音色（`voice`：目录 / 绑定 / 造音色 / 克隆 / 合成）
 
@@ -704,6 +732,26 @@ moliai apply -f plan.json --prune --yes           # 搭建 + 清理（删除，2
    `doctor` 诊断、本机日志（最近 2MB）与 `traceId`。非 TTY 环境必须传 `--symptom` 与 `--yes`；
    `--no-logs` / `--no-diagnostics` 可关闭（`--no-logs` 与 `--log <path>` 互斥）。日志正文不会上屏，
    也不要把日志整段贴进聊天/工单。
+7. **`canvas copy` 没有幂等键，`canvas rename` 的 409 也不会自己重试**：
+   `moliai canvas copy` 每次执行都会在源项目里新建一张副本（无 `clientRequestId`、后端无持久化幂等），
+   超时 / 断连 / 5xx / 成功但响应缺字段时**结果未知**——先 `moliai canvas list --project <源projectId>`
+   核对有没有新副本（不知道 `projectId` 就先 `canvas show <源canvasId>` 取，不要猜），别直接重发；
+   也不要把「命令报错」当成「没复制」。成功回执若 `sourceCanvasId` 与请求的源不一致、或新 `canvasId`
+   等于源 id，同样按「回执不可信、结果未知」处理。
+   `moliai canvas rename` 读到版本后被别人改过会报 409 `CANVAS_VERSION_CONFLICT`（退出码 9），
+   CLI 不自动重读重发：先 `moliai canvas show <canvasId>` 看最新名称与版本，确认意图后再重新执行
+   （本命令**没有** `--expected-version`，版本由 CLI 自己读）。2xx 但回执缺字段也是结果未知（`details.outcome = "unknown"`），
+   同样先 `canvas show` 核对。
+   两者都是写请求，全局 `--retry` 对它们无效。
+   `canvas copy` 的明确拒绝不用重试：源画布正在生成（`generationStatus=generating` 或有待提交生成状态）时后端写守卫
+   直接返回 **404**（CLI 报 `MOLIAI_NOT_FOUND`，不区分「不存在」与「生成中不可写」，也不会开始复制）；只读画布
+   （`readOnly=true` 或主体画布）与没有归属项目的历史画布同样是 404；
+   源画布含续写（video continuation）节点时返回 **409 `CANVAS_REFERENCE_MEDIA_CHANGED`**。等条件满足再提交。
+   源数据本身结构引用破损（引用不存在的节点 / 编组）时后端**整笔失败（5xx）并回滚**，不是 409 / 422，别当「等条件满足再试」。
+   副本里节点的 `taskId` 一律清空，voice 进行中的 operation 字段也重置；「最近一次语音结果」的 `latestSpeechTaskId`
+   属于来源记录，保留但不代表副本有活动任务。副本的节点 / 连线 / 编组都是**全新 id**。
+   `--name` 省略（或 `null`）才由后端生成「源名 + `- 副本`」；显式空白名 CLI 本地就拒（`MOLIAI_ARG_INVALID`），
+   别用空白代替省略。
 
 ## 任务取消（`task cancel`）
 
@@ -779,8 +827,19 @@ moliai apply -f plan.json --prune --yes           # 搭建 + 清理（删除，2
 
 - 先读 stderr 错误信封的 `error.code` 与 `error.hint`，不要只看退出码。
 - 退出码：2 参数/绑定/模型选择，3 认证授权，4 网络或限流，5 配额与本地环境，6 任务失败，7 超时，8 登录超时，9 状态冲突（409），10 需确认。
-- 409 报 `MOLIAI_CONFLICT`：按 hint 重新读取最新数据后重试（版本冲突可省略 `--expected-version`、节点已属其他编组先 `group remove-member`），**不要**当成 bug 去反馈。
-  **例外：`voice design` / `voice clone` / `voice tts` 的 409 不要直接重提**——上一次提交可能已经建了任务、预扣了费，
+- 409 报 `MOLIAI_CONFLICT`：按 hint 重新读取最新数据后重试（支持 `--expected-version` 的命令可省略该参数；`canvas rename` 没有该选项，版本由命令内部读取），**不要**当成 bug 去反馈。
+  **例外一：`run` / 批量 `run` 的 `CANVAS_TARGET_NODE_GENERATION_IN_PROGRESS`（目标节点有生成保护）不要直接重发。**
+  CLI 已按 `details.taskId` 只读查过一次任务状态（`details.conflictTask`；查询失败时是 `details.conflictTaskLookupError`，
+  原始 `serverCode` / `traceId` 保留）。该任务可能是**本次请求已被受理**——`conflictTask` 非空就先 `moliai task get <taskId>`
+  核对归属，一致就 `moliai task watch <taskId>` 等到终态、`moliai download --task <taskId>` 取产物（批量模式落的是
+  `taskId=null` 的失败尝试，`moliai wait` 对它直接报错，用不上）；只有确认是别人的任务占着节点才等它结束/取消后换新
+  `--client-request-id` 再提交。
+  409 本身**不能**证明本次任务已创建或未创建；`details.taskId` 为空时不要执行 `task get`，只有本次请求侧确实带了
+  `clientRequestId` 才用它配合 `traceId` 核对（`moliai task list --client-request-id <id>`）；`details` 里没有
+  `clientRequestId` 不能反推「请求没带幂等键」（服务端可能未回填），两边都没记录时保留 `taskId` / `traceId`
+  请服务端核对，确认前不重发、不手工补建任务。
+  `extract` 撞同一互斥时是 `MOLIAI_ARG_INVALID`（退出码 2）+ `details.runningTaskId`，语义相同：先核查再重试。
+  **例外二：`voice design` / `voice clone` / `voice tts` 的 409 不要直接重提**——上一次提交可能已经建了任务、预扣了费，
   先 `moliai task list` / `moliai voice state` 核查再决定（见「音色」节第 6 条）。
 - 参数与环境类错误不重试，按 hint 修正后重跑；网络/限流可有限次退避重试。
 - 不静默兜底：不换模型、不删参数、不跳过失败步骤来"让它跑通"。未知错误码直接停止并向用户说明。

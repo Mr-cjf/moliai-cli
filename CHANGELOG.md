@@ -6,6 +6,48 @@
 
 （无）
 
+## [0.10.18] - 2026-12-01
+
+### 新增
+
+- `canvas rename <name> [canvasId]`：重命名画布（`PATCH /api/canvases/{canvasId}`）。名称 trim 后 1..191 个 UTF-16 码元；
+  命令内部先 `GET` 取有效的 `canvasVersion` 做乐观并发，请求体只有 `{ name, expectedCanvasVersion }`；
+  只改名称，`canvasId` 与目录绑定不变。版本被并发修改时返回 409 `CANVAS_VERSION_CONFLICT`（退出码 9），
+  CLI 不自动重读重发，并把全局那条指向 `--expected-version` 的提示就地换成「先查看最新画布确认意图、确认后重新执行」
+  （本命令没有 `--expected-version`）。2xx 但回执缺 `canvasId` / `projectId` / `name` / `canvasVersion` 时标
+  `details.outcome = "unknown"`（可能已改名），先 `canvas show` 核对。输出字段 `canvasId` / `projectId` / `name` / `canvasVersion`。
+- `canvas copy [canvasId] [--name <name>]`：把画布复制成**同一项目下的新画布**（`POST /api/canvases/{canvasId}/copies`，
+  body 为 `{}` 或 `{ name }`，201 顶层返回 `sourceCanvasId` / `projectId` / `canvasId` / `name`，无 `data` 包装）。
+  复制画布用途 / 集号 / 视口 / 缩略图与节点（含 `synthesis`、`locked`、`panoramaPreviewMode`、`subjectCategory`）、
+  连线、编组与成员、生成来源、分镜裁切来源行、音色状态（含 `draft` / `input` 参数与编辑器草稿）；
+  节点 / 连线 / 编组在副本里是全新 id；媒体文件不复制，`mediaUrl` / `mediaId`
+  沿用原值。节点 `taskId` 一律清空（副本不关联原任务），voice 进行中的 `operationId` / `operationTaskId` /
+  `operationStage` 重置为 NULL，而「最近一次语音结果」的 `latestSpeechTaskId` 与音色绑定保留作来源记录。
+  不新建项目、不自动绑定，输出 `sourceCanvasId` / `projectId` / `canvasId` / `name` / `next`。
+  `--name` 省略或传 `null` 时后端按「源名 + `- 副本`」生成（源名已带该后缀则不重复追加），trim 后超 191 一律拒绝
+  （`NAME_TOO_LONG`，不截断）；显式空白名 CLI 本地直接拒绝（`MOLIAI_ARG_INVALID`），后端也按 400 `INVALID_PARAMS` 拒绝。
+  成功回执还会校验 `sourceCanvasId` 与请求的源一致、新 `canvasId` 与源不同，不符按「回执不可信、结果未知」处理。
+  该接口**没有 `clientRequestId`、后端无持久化幂等**（不承诺 exactly-once），重复执行会产生多份副本；写请求零重试
+  （全局 `--retry` 无效），超时 / 断连 / 5xx / 响应缺字段时结果未知，先 `canvas list --project <源projectId>` 核对。
+  明确拒绝不用重试：源画布正在生成时后端写守卫返回 404（CLI 报 `MOLIAI_NOT_FOUND`，不区分「不存在」与「生成中不可写」），
+  只读画布与没有归属项目的历史画布同样是 404；源画布含续写节点时返回 409 `CANVAS_REFERENCE_MEDIA_CHANGED`；
+  源数据结构引用破损时整笔失败（5xx）并回滚，不是 409 / 422。
+  前提：这两条命令需要后端已部署对应路由（`PATCH /api/canvases/{canvasId}`、`POST /api/canvases/{canvasId}/copies`）；
+  后端支持版本不一定已在所有环境上线，调用返回 404 时先确认所连环境的后端版本，别当成画布不存在。
+
+### 文档
+
+- 补充 `run` / 批量 `run` 撞上 409 `CANVAS_TARGET_NODE_GENERATION_IN_PROGRESS`（目标节点生成保护）时的判定说明：
+  CLI 只按 `details.taskId` 做一次只读补偿查询（`details.conflictTask`，失败为 `details.conflictTaskLookupError`，
+  原始 `serverCode` / `traceId` 保留），不重发提交、不自动取消、不循环等待，退出码仍为 9；
+  409 本身不能断言本次任务已创建或未创建。核对归属是条件化的：`details.taskId` 非空才 `task get`；
+  只有本次请求侧确实带了 `clientRequestId` 时才用它配合 `traceId` 核对（`details` 里没有 `clientRequestId`
+  不能反推「请求没带幂等键」）；两边都没有记录时保留 `taskId` / `traceId` 请服务端核对，确认前不重发、不手工补建任务。
+  同步说明 `extract` 撞同一互斥时改写为 `MOLIAI_ARG_INVALID`（退出码 2）+ `details.runningTaskId`，无补偿查询。
+  涉及 `README.md` / `skills/moliai-cli-skill/SKILL.md` / `INSTALL-FOR-AGENTS.md` / `docs/test-delivery-guide.md`。
+- 同步 `canvas rename` / `canvas copy` 到命令表与速查（README 画布表 + 改名与复制小节、`SKILL.md` 命令速查与易错点、
+  `INSTALL-FOR-AGENTS.md`「装好之后」、`docs/test-delivery-guide.md` 常用命令速查与附录 A.2）。
+
 ## [0.10.17] - 2026-11-30
 
 ### 修复

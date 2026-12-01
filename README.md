@@ -19,10 +19,10 @@
 1. 判断我的系统（Windows / macOS / Linux）和架构
 2. 执行对应的一键安装命令：
    - macOS / Linux：
-     curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.17/install.sh | sh
+     curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.18/install.sh | sh
    - Windows PowerShell：
-     irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.17/install-boot.ps1 | iex
-3. 验证安装：moliai --version（应为 0.10.17）、moliai doctor（看 healthy 是否为 true）
+     irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.18/install-boot.ps1 | iex
+3. 验证安装：moliai --version（应为 0.10.18）、moliai doctor（看 healthy 是否为 true）
 4. 安装 Agent Skill：moliai setup --agent all，然后 moliai setup --check 确认
 5. 把登录命令原样给我，由我本人执行（不要向我要 API KEY，也不要把它写进任何文件或对话）：
    moliai login key --base-url https://dance.aidancevid.com/api
@@ -45,7 +45,7 @@
 | 情况 | 怎么做 |
 |---|---|
 | 有 AI 编程工具（Claude Code / Codex / DSH） | 复制上面那段话给它 |
-| 没有 AI 工具，用命令行 | `curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.17/install.sh \| sh`（Windows 用 `irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.17/install-boot.ps1 \| iex`） |
+| 没有 AI 工具，用命令行 | `curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.18/install.sh \| sh`（Windows 用 `irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.18/install-boot.ps1 \| iex`） |
 | 想自己控制 | 从 [Releases](https://github.com/Mr-cjf/moliai-cli/releases) 手动下载 |
 
 ---
@@ -63,13 +63,13 @@
 macOS / Linux：
 
 ```bash
-curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.17/install.sh | sh
+curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.18/install.sh | sh
 ```
 
 Windows PowerShell：
 
 ```powershell
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.17/install-boot.ps1 | iex
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.18/install-boot.ps1 | iex
 ```
 
 脚本会：识别平台 → 从 Releases 下载对应二进制 → 校验 SHA256 → 安装到 `~/.local/bin`（Windows 为 `%USERPROFILE%\bin`）→ 处理 PATH → 执行 `moliai --version` 验证。
@@ -80,20 +80,20 @@ irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.17/install-boot
 > **Windows PowerShell 中文乱码**：如遇中文输出乱码，先执行
 > `[Console]::OutputEncoding = [Text.Encoding]::UTF8`（只影响当前会话，无需改任何代码或配置）。
 
-可用环境变量覆盖：`MOLIAI_VERSION`（默认 `v0.10.17`）、`MOLIAI_INSTALL_DIR`。
+可用环境变量覆盖：`MOLIAI_VERSION`（默认 `v0.10.18`）、`MOLIAI_INSTALL_DIR`。
 
 不想直接管道执行，可以先下载审查：
 
 ```bash
 # macOS / Linux
-curl -fsSLO https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.17/install.sh
+curl -fsSLO https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.18/install.sh
 less install.sh        # 看完再执行
 sh install.sh
 ```
 
 ```powershell
 # Windows
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.17/install.ps1 -OutFile install.ps1
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.18/install.ps1 -OutFile install.ps1
 notepad install.ps1    # 看完再执行
 .\install.ps1
 ```
@@ -140,16 +140,21 @@ mv ./moliai-darwin-arm64 /usr/local/bin/moliai
 moliai --version
 ```
 
-### npm（源码方式）
+### npm（当前不可用）
 
-> **⚠️ 暂未发布，请勿执行。** `@moliai/cli` 尚未发布到 npm，请使用上方 GitHub Release 安装方式。以下命令仅供发布后参考。
+> **⚠️ `@moliai/cli` 尚未发布到 npm**（`npm view @moliai/cli` 直接返回 404），`npm install -g @moliai/cli` / `npx @moliai/cli` **现在都会失败，请不要尝试**。
+
+安装 CLI 请走上方的 GitHub Release 方式（一键脚本或手动下载单文件二进制），运行时不需要 Node.js：
 
 ```bash
-npm install -g @moliai/cli
-moliai --version
+# macOS / Linux
+curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.18/install.sh | sh
+
+# Windows PowerShell（必须用 install-boot.ps1，不要 install.ps1 | iex）
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.18/install-boot.ps1 | iex
 ```
 
-包名是 `@moliai/cli`，安装后命令名是 `moliai`。运行时依赖只有 `commander`。这个仓库是 CLI 的源码仓库，但 `@moliai/cli` **目前尚未发布到 npm**，所以上面这条命令暂时无法使用——安装请走 GitHub Release（一键脚本或手动下载单文件二进制）。
+包名是 `@moliai/cli`，安装后命令名是 `moliai`；等它将来真正发布到 npm 后，这条路线才需要 Node.js ≥ 20。
 
 ### 升级（自更新）
 
@@ -199,13 +204,9 @@ moliai update config --show                # 显示当前生效仓库与来源�
 
 > ⚠️ `GITHUB_TOKEN` 必须对执行命令的进程可见：用 `[Environment]::SetEnvironmentVariable(..., "User")` 或系统设置面板配置后，**需要重开终端 / 重启 IDE 或 Agent 宿主进程**才会生效，已在运行的进程不会自动继承。判断是否生效：`moliai update --check` 返回 `MOLIAI_RATE_LIMITED` 且 `rateLimitRemaining: 0`，说明本次调用没带上 token。
 
-**npm / 源码安装**不走自更新（替换 `node` 可执行文件会破坏运行时），会明确拒绝并提示：
+**npm / 源码安装**不走自更新（替换 `node` 可执行文件会破坏运行时），会明确拒绝并提示「当前不是单文件二进制安装」。
 
-> **⚠️ npm 包暂未发布，以下升级命令当前不可用，请勿执行。** 二进制安装请使用 `moliai update`。
-
-```bash
-npm i -g @moliai/cli@latest
-```
+> **⚠️ `@moliai/cli` 尚未发布到 npm**（`npm view @moliai/cli` 返回 404），`npm i -g @moliai/cli@latest` 当前无法使用。升级二进制安装请用 `moliai update`，或重新执行上方安装脚本 / 手动下载替换。
 
 下载失败会给出清晰错误（网络不可达 / HTTP 状态 / 限流），不会静默跳过，也不会自动降级到其它来源。
 
@@ -801,11 +802,62 @@ moliai diagnose [canvasId] [--out report.json]
 | `canvas list` | 列出项目下的画布（项目用 `-w <projectId>` 或 `--project <projectId>`，两者等价；都省略时用目录绑定） | `moliai canvas list -w <projectId>` · `moliai canvas list --project <projectId>` |
 | `canvas show` | 画布详情 + 精简节点列表 | `moliai canvas show <canvasId>` |
 | `canvas create` | 新建画布（不自动切换当前绑定）；项目同样支持 `-w` 与 `--project` | `moliai canvas create "第一集分镜" -w <projectId>` |
+| `canvas rename` | 改画布名称（PATCH，带 `canvasVersion` 乐观并发）；只改名称，id 与目录绑定都不变 | `moliai canvas rename "第一集分镜（改）"` · `moliai canvas rename "新名" <canvasId>` |
+| `canvas copy` | 把画布复制成**同一项目下的新画布**（不新建项目、不自动切换绑定）；`--name` 省略时由后端生成「源名 + `- 副本`」 | `moliai canvas copy` · `moliai canvas copy <canvasId> --name "第一集分镜 - 备份"` |
 | `canvas use` | 校验画布存在并绑定到当前目录 | `moliai canvas use <canvasId>` |
 | `canvas unuse` | 解除当前目录绑定 | `moliai canvas unuse` |
 
 `-w, --workspace` 与 `--project` **等价**（都表示 projectId），都仍然可用；同时给且值不一致 →
 `MOLIAI_ARG_INVALID`，不会静默取其中一个。
+
+#### 改名与复制（`canvas rename` / `canvas copy`）
+
+> **前提：需要后端已部署对应路由。** 这两条命令依赖 `PATCH /api/canvases/{canvasId}` 与
+> `POST /api/canvases/{canvasId}/copies`；后端支持版本不一定已在所有环境上线，调用返回 404 时先确认所连环境的
+> 后端版本，别直接当成画布不存在。
+
+- **`canvas rename <name> [canvasId]`**：名称 trim 后 **1..191 个 UTF-16 码元**（emoji 等算 2 个），越界本地直接
+  `MOLIAI_ARG_INVALID`。省略 `canvasId` 时按 `MOLIAI_CANVAS` → 目录绑定解析。命令内部先 `GET` 一次取到有效的
+  `canvasVersion`，再 `PATCH /api/canvases/{canvasId}`，请求体**只有** `{ name, expectedCanvasVersion }`；
+  `canvasId` 与目录绑定都不变。读到版本后被别人改过会返回 **409 `CANVAS_VERSION_CONFLICT`（退出码 9）**，
+  CLI **不会自动重读重发**，并且把全局那条「省略 `--expected-version`」的提示换成了本命令可执行的说法——
+  **本命令没有 `--expected-version` 选项**（版本号由命令内部 `GET` 读取）：先 `moliai canvas show <canvasId>`
+  看最新名称与版本、确认自己还要不要改，确认后重新执行本命令即可（会重新读取最新版本），不要盲目重试。
+  另外，即使 `PATCH` 返回 2xx，只要回执缺 `canvasId` / `projectId` / `name` / `canvasVersion`，CLI 会标
+  `details.outcome = "unknown"` 并提示先 `canvas show` 核对——**2xx 已受理不等于「没改」**，也可能是已改名但回执不可用。
+- **`canvas copy [canvasId] [--name <name>]`**：`POST /api/canvases/{canvasId}/copies`，body 为 `{}` 或 `{ name }`，
+  在**源画布所在项目**里新建一张副本——不新建项目，也**不自动绑定**当前目录（要切过去按输出的 `next` 执行
+  `moliai canvas use <新canvasId>`）。`--name` 同样受 1..191 码元限制（先 trim 再判长）；省略时由后端生成
+  （后端收到缺省或 `null` 一律按「源名 + `- 副本`」，源名已带该后缀则不重复追加）。名字过长一律明确拒绝
+  （后端 `NAME_TOO_LONG`），不会截断——源名接近 191 时省略 `--name` 可能因追加后缀超限被拒，这种情况显式给一个
+  更短的名字即可。显式空白名（`--name "  "`）CLI 本地就拒（`MOLIAI_ARG_INVALID`），后端同样按 400 `INVALID_PARAMS` 拒绝——
+  空白不等于「省略」，别用它代替默认命名。
+- **复制范围**：画布本身的用途 / 集号 / 视口 / 缩略图，以及节点（含 `synthesis` 合成数据、`locked` 布局锁定、
+  全景预览模式 `panoramaPreviewMode` 与主体分类 `subjectCategory`）、连线、编组与成员、
+  生成来源记录（节点之间的派生/引用关系）、分镜裁切来源行、音色状态（含 `draft` / `input` 参数与编辑器草稿）都会带过去；
+  节点 / 连线 / 编组在副本里是**全新 id**，不与源共享。
+  节点的 `content` 与生成参数（`generationPrompt` / 模型 / `modelParams` 等）原样保留。
+  媒体文件不复制，`mediaUrl` / `mediaId` 沿用原值。节点上的 `taskId` **一律清空**（副本不关联原生成任务）；
+  voice 的进行中 `operationId` / `operationTaskId` / `operationStage` 也重置为 NULL，但「最近一次语音结果」的
+  `latestSpeechTaskId` 与音色绑定会原样保留——那只是来源记录，**不等于副本里有活动任务**。
+  后端一次性完成搬运，CLI 不逐节点复制。
+  源画布**正在生成**（`generationStatus=generating`，或存在待提交的生成状态）时，后端写守卫直接拒绝，
+  返回 **404**（CLI 报 `MOLIAI_NOT_FOUND`，后端有意不区分「不存在」与「生成中不可写」），此时根本不会开始复制；
+  源画布**没有归属项目**（`projectId` 为空的历史数据）同样是 404，因为副本没有落脚的项目；
+  **只读画布**（`readOnly=true` 或 `canvasPurpose=subject` 的主体画布）也不能复制，同样是 404。
+  源画布含剪断续写节点时返回 **409 `CANVAS_REFERENCE_MEDIA_CHANGED`**。这些都是明确拒绝，原样失败即可，
+  等条件满足后再提交。复制本身在单个事务里完成，失败会回滚、不留下半份副本；若源数据的结构引用本身已破损
+  （例如引用了不存在的节点 / 编组），后端直接**整笔失败**（5xx，不是 409、也不是 422），同样不会留下半份副本。
+- **写请求零重试**：`rename` / `copy` 都是 `sideEffect` 写请求，全局带 `--retry` 也不会重试。
+  `copy` 接口**没有 `clientRequestId`、后端也没有持久化幂等**，执行两次可能得到两份副本。超时 / 断连 / 5xx /
+  成功但响应结构不符时**结果未知**（原始错误与 `traceId` 保留），先
+  `moliai canvas list --project <源projectId>` 核对有没有新副本，再决定是否重发；明确的 4xx 原样失败。
+  成功回执还会校验 `sourceCanvasId` 是否等于请求的源画布、新 `canvasId` 是否与源不同——不符同样按「回执不可信、
+  结果未知」处理（不能当确定没复制）；核对时若不知道 `projectId`，先 `moliai canvas show <源canvasId>` 取真实
+  `projectId`，再用它 `canvas list --project`，不要猜 id。
+  `rename` 同样有「结果未知」的可能，此时先 `moliai canvas show <canvasId>` 看名称是否已改。
+- 别和发布/分享的复制混淆：`canvas publish copy`（复制公开作品）、`canvas share copy`（复制分享项目）
+  同样复制内容，只是分别限定在发布作品与分享项目场景；`canvas copy` 用于复制**自己**的单张画布。
 
 #### 画布 / 项目参数怎么传
 
@@ -2495,9 +2547,32 @@ moliai run --where 'name~测试' --execute \
 > `run --rerun-failed` 的默认值是 1。两者默认值不同是有意的：组内成员是人工挑过的，
 > 选择器批量命中范围更大，默认更保守。
 
+**提交遇到 409 生成保护（`CANVAS_TARGET_NODE_GENERATION_IN_PROGRESS`）**：
+
+单节点 `run` 与批量 `--execute` 都一样——服务端认为目标节点有进行中的生成（或保护未释放）时返回这个 409，
+CLI 报 `MOLIAI_CONFLICT`（退出码 9），**不自动重发**。CLI 只会做一次只读补偿：`details.taskId` 非空时
+按它 `GET /tasks/{taskId}` 查状态，成功时 `details.conflictTask = { taskId, status, progress }`、message 注明当前状态；
+查询失败只写 `details.conflictTaskLookupError`，原始 `serverCode` / `traceId` 保留。不会自动取消、不会循环等待。
+
+判定要点：`conflictTask` 可能就是本次请求已被受理的任务（这个 `taskId` 不在本地作业记录里，
+用 `moliai task watch <taskId>` 直接跟到终态，产物用 `moliai download --task <taskId>` 取），
+也可能是别的任务正占着节点（等它结束/取消后再提交）。
+**单凭 HTTP 409 不能断言本次任务已创建或未创建**；
+`details.taskId` 为空说明服务端没给任务标识，此时**不要**执行 `task get`。
+归属核对是**条件化**的：只有本次请求侧确实带了 `clientRequestId`（你自己记录里有）时，才用它配合 `traceId` 核对是不是同一请求，
+`moliai task list --client-request-id <id>` 可按幂等键找回任务；**`details` 里没有 `clientRequestId` 不能反推「本次请求没带幂等键」**
+（服务端可能未回填），以请求侧记录为准。两边都没有记录时，保留 `taskId` / `traceId` 请服务端核对，
+**核对清楚之前不要重发、也不要手工补建任务**。批量模式下该节点计入 `failed`，其余节点按 `--continue-on-error` 决定是否继续；
+此时落的是一条 `taskId=null` 的失败尝试记录，它只表示「这次没拿到任务 id」，**不是「远端没建任务」的证据**。
 
 `extract` 的 `--kind` 取 `character` / `scene` / `item`（对应后端 `extract_character` / `extract_scene` / `extract_item`），
 三个类别互不阻塞，同一节点 × 同一类别同时只允许一个任务。
+
+> 撞上这条互斥时 `extract` 的报错与 `run` 不同：它把服务端的 `CANVAS_TARGET_NODE_GENERATION_IN_PROGRESS`
+> 改写为 `MOLIAI_ARG_INVALID`（退出码 2），`details.runningTaskId` 给出正在运行的任务 id（服务端没返回标识时为 `null`），
+> hint 提示稍后重试或用 `moliai task list --canvas <canvasId>` 查看进度（注意该参数单独使用**不过滤**画布，
+> 仍返回账号下全部任务，见 `task list` 一节）。**不做只读补偿查询、也不自动重发**；确认当前任务归属后再决定是否重试。
+> （`run` 的同一 serverCode 走 `MOLIAI_CONFLICT` + `details.conflictTask`，见上文「提交遇到 409 生成保护」。）
 
 ```bash
 # 1) 零成本预演：只走 prepare，不建任务、不扣费
@@ -3183,12 +3258,14 @@ moliai wait job_20261118T101530_a3f2c1 --max 60
 |---|---|
 | 401 / 认证失败 | KEY 或令牌无效、已过期。重新执行 `moliai login key` |
 | `MOLIAI_NOT_BOUND` | 当前环境没登录过（通常是内置默认的生产环境）。`moliai env` 看 `currentSource`：`builtin-default` 表示还没绑定过任何环境，再 `moliai login key --base-url <url>` |
-| 404 / 找不到资源（`MOLIAI_NOT_FOUND`） | id 写错，或该资源不属于当前账号（后端不区分两者，也不泄露资源存在性）。先 `moliai project list` / `canvas list` / `task list` 核对 |
+| 404 / 找不到资源（`MOLIAI_NOT_FOUND`） | id 写错，或该资源不属于当前账号（后端不区分两者，也不泄露资源存在性）。先 `moliai project list` / `canvas list` / `task list` 核对。`canvas copy` 撞 404 还可能是**源画布正在生成**（后端写守卫同样用 404，不区分「不存在」与「生成中不可写」）、**源画布没有归属项目**（历史数据）或**只读 / 主体画布**（`readOnly=true`、`canvasPurpose=subject`），这些情况都没有开始复制 |
 | 网络错误 / 超时 | 检查 `MOLIAI_BASE_URL` 是否写全（漏了 `/api`）、本机 DNS 与网络是否可达 |
 | 未绑定画布 | 传画布参数，或先 `moliai canvas use <canvasId>` |
 | 参数非法 | 报错会列出可选值。先 `moliai model <modelKey>` 或 `moliai run ... --dry-run` 看契约，不要盲试 |
 | 429 / 限流 | 降低请求频率，稍后重试 |
-| 409 状态冲突（`MOLIAI_CONFLICT`） | 画布版本已变化、节点已属其他编组、请求标识与内容不一致等。按 `hint` 重新读取最新数据后重试；**不需要**反馈 bug |
+| 409 状态冲突（`MOLIAI_CONFLICT`） | 画布版本已变化、节点已属其他编组、请求标识与内容不一致等。按 `hint` 重新读取最新数据后重试；**不需要**反馈 bug。`canvas rename` 撞 409 `CANVAS_VERSION_CONFLICT` 时 CLI 不会自动重读重发，先 `canvas show <canvasId>` 看最新名称与版本再决定是否重新执行。`canvas copy` 撞 409 `CANVAS_REFERENCE_MEDIA_CHANGED` 是明确拒绝（源画布含剪断续写节点），等条件满足再提交，不要重试 |
+| 409 `CANVAS_TARGET_NODE_GENERATION_IN_PROGRESS` | 目标节点被生成保护占用。`details.taskId` 非空时 CLI 已只读查过一次任务状态（`details.conflictTask` / 查询失败时为 `conflictTaskLookupError`）；先核对归属再决定，**不要仅凭退出码 9 直接重发**——该任务可能正是本次已被受理的提交 |
+| 5xx（`canvas copy`） | 源数据本身结构引用破损（引用了不存在的节点 / 编组）时后端整笔失败并回滚，不是 409 也不是 422；按数据问题排查，重试不会成功 |
 | 退出码 10 | 需要显式确认（如 `node delete` 没带 `--yes`） |
 
 退出码分组：`0` 成功、`2` 参数/绑定错误（含 `MOLIAI_NOT_FOUND` 资源不存在）、`3` 认证授权、`4` 网络/限流、`5` 配额与本地环境、`6` 任务失败、`7` 任务超时、`8` 登录超时、`9` 状态冲突、`10` 需确认、`130`/`143` 被中断。

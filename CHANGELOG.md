@@ -6,6 +6,106 @@
 
 （无）
 
+## [0.10.19] - 2026-12-02
+
+### 新增
+
+- `asset list --type <type> [--folder <folderId> | --unfiled | --all] [--keyword <text>] [--media-type image|video|audio] [--page <n>] [--page-size <n>]`：
+  按 7 类资产（`character` / `location` / `item` / `video` / `audio` / `voice` / `free-creation`）列出资产中心的已归档资产
+  （`GET /api/asset-hub/{collection}`）。`--type` 必填；三个范围选项互斥，都不传等于 `--all`（仍只返回单页，不自动翻页）；
+  `--media-type` 仅 `free-creation` 可用；`--page` 从 1 开始、`--page-size` 1..100。输出
+  `assetType` / `scope` / `folderId` / `keyword` / `mediaType` / `page` / `pageSize` / `total` / `hasMore` / `items`，
+  `hasMore = page * pageSize < total`；`items` 结构按资产类型固定，后端未提供的字段保留 `null`。
+- `asset get <assetId> --type <type>`：查看单个资产与可加入画布的媒体（`GET /api/asset-hub/assets/{assetType}/{assetId}`）。
+  输出 `data.asset`，含 `assetId` / `assetType` / `folderId` / `name` / `mediaOptions[]`；每个 media option 固定给出
+  `mediaId` / `mediaType` / `mediaRole` / `mediaUrl` / `mimeType` / `thumbnailUrl` / 宽高 / `durationMs` / `mediaStatus` /
+  `attachable` / `unavailableReason` 等。`mediaId` 只取媒体对象 id（不是资产 id、不是 storageKey）；
+  `mediaUrl` 可能是 `/api/files/...` 或 `/m/{publicId}` 这类相对地址，不保证公网可访问。
+- `asset update <assetId> --type <type> [--name <name>] [--folder <folderId>] [--unfiled]`：只改原资产（`PATCH /api/asset-hub/{collection}/{assetId}`）。
+  至少给一个修改项；`--folder` 与 `--unfiled` 互斥（`--unfiled` 发送 `folderId: null`），都不传则完全不发 `folderId`；
+  `--name` trim 后必须非空。输出 `assetType` / `assetId` / `updated` / `changes`（`changes` 只含显式修改项）。
+  这是**搬目录的正确方式**；不要重复执行 `node add-to-assets` / quick-add（那会复制出新资产）。
+  超时 / 断连 / 5xx / 回执缺字段时结果未知，不自动重发，先 `asset get` 核对；404 原样透出，不当「已删除」。
+- `asset delete <assetId> --type <type> --yes`：软删资产（`DELETE /api/asset-hub/{collection}/{assetId}`）。
+  不带 `--yes` 以退出码 10 `MOLIAI_CONFIRM_REQUIRED` 拒绝且不发请求；删除是写 `deletedAt` 进回收站，
+  不永久删除、不清理媒体文件，也没有恢复 / 永久删除命令。输出 `assetType` / `assetId` / `deleted` / `deleteMode: "soft"`。
+- `asset add-to-canvas <assetId> --type <type> [--media <mediaObjectsUuid>] [--canvas <canvasId>] [--x <n>] [--y <n>] [--expected-version <n>]`：
+  把资产中心的媒体加入画布（`POST /api/canvases/{canvasId}/asset-nodes`）。`character` / `location` 必须显式 `--media`，
+  不猜主图或当前选中图；`voice` 不支持（`MOLIAI_UNSUPPORTED`，音色绑定走 voice catalog / `voice apply`，不能拿试听音频冒充）；
+  其余类型由服务端决定媒体源。成功回执必须带真实非空 `mediaId` / `mediaUrl`，`nodeType` 只接受 `image` / `video` / `audio`
+  且必须与 `mediaType`、资产类型一致。输出 `canvasId` / `nodeId` / `nodeType` / `canvasVersion` / `sourceAssetType` /
+  `sourceAssetId` / `mediaId` / `mediaType` / `mediaUrl` / `mediaWidth` / `mediaHeight` / `durationMs`。
+  写请求零重试、不自动删节点；`nodeId` 只是预生成用于核对的标识，**不是幂等键**——结果未知先用 `node show` 核对，
+  未经核实不要重发（无论是否换新 `nodeId`；换新 id 可能重复插入节点），即使 404 也不证明在途写最终不生效。
+  媒体复用不会重新上传文件。
+- `history list --project <projectId> [--type image|video|audio|voice] [--page <n>] [--page-size <n>]`：
+  列出项目级的历史生成记录（`GET /api/projects/{projectId}/ai-generated-nodes`）。历史是项目级，没有 `--canvas` 过滤；
+  `--type` 省略返回全部类型，非法值本地报错（不会退化成「不过滤」），`image` 只匹配普通图片；
+  `--page` 从 0 开始、`--page-size` 1..100。只包含已写入历史记录的产物，**不等于全部 task 结果**。
+  输出 `projectId` / `items` / `total` / `page` / `pageSize`；`items` 含 `recordId` / `sourceCanvasId`（产出时所在画布）/
+  `nodeType` / `origin` / `name` / `mediaUrl` / `mediaId` / `duration`（秒）/ `generationPrompt` / `generationModel` /
+  `taskId` / `createdAt` / `resolvedModelKey` / `routingGroup` / `modelRouteStatus` 等。
+- `history add-to-canvas <recordId> [--canvas <canvasId>] [--x <n>] [--y <n>] [--name <name>] [--expected-version <n>]`：
+  把历史记录重新加入画布（`POST /api/canvases/{canvasId}/history-nodes`）。同一项目可跨画布；原节点删除后记录仍可用，
+  原记录与媒体保留。媒体地址、节点类型、项目归属由后端按记录读取，CLI 不发送不伪造。
+  输出 `{ node, source, notices }`：`node` 是新建节点，`source` 是来源记录，`notices` 说明降级（全景图按普通 `image`、
+  深度图按普通 `video`、`voice` 记录仅作 `audio` 试听且不绑定音色）。源 `taskId` 不作为新节点的活动任务。
+  写请求零重试；`nodeId` 仅作核对标识、不是幂等键——结果未知先 `node show` 核对，未经核实不要重发
+  （无论是否换新 `nodeId`；换新 id 可能重复插入，同一 `recordId` 允许多次加入画布），404 不证明在途写不生效。
+- `canvas share show|enable|disable`：画布**项目级**分享。`show` / `enable` 输出 11 个字段
+  （`canvasId` / `projectId` / `scope` / `access` / `isOwner` / `updatedAt` / `validityDays` / `expiresAt` /
+  `verificationCode` / `activeLinkCount` / `shareUrl`），`disable` 输出 6 个（含 `revokedLinkCount`）。
+  `shareUrl` 由 CLI 用网页地址拼出 `<webBase>/canvas-share/<canvasId>`（`--web-url` > `MOLIAI_WEB_URL`），
+  不附验证码；缺网页地址时 `show` 的 `shareUrl=null` + warning，`enable` 在写之前报 `MOLIAI_ARG_INVALID`。
+  `--days` 必填（1/7/30），`--code` 可选（7 个 Unicode 码点，区分大小写）。`enable` 新建链接**不撤销旧链接**，
+  `--days 1` 不缩短旧链接；验证码只在写回执返回一次，CLI 不落盘、不缓存、不写进 URL。`disable` 一次关闭该项目
+  全部有效链接及其授权，需 `--yes`，重复关闭 `revokedLinkCount=0`。`isOwner=true` 不代表分享开启；GET 验证码
+  恒为 `null`。404 无法区分「不存在 / 无权限 / 后端无该路由」，按版本与权限核对，不据此断言资源不存在。
+- `run` 响应新增 `nodeConfigSync`（受理后草稿）：普通已有 image/video 节点**成功新受理**后，尝试保存本次
+  `prompt`、逻辑模型与已声明的有效模型参数到节点草稿。四态 `synced` / `conflict` / `failed` / `unknown`；
+  `conflict` 保留用户并发编辑后的新值。`--dry-run` / `--explain` / 幂等重放 / 派生 / 新建骨架不改节点，
+  完成回调不再无条件覆盖。缺字段 → `nodeConfigSync=null` + `NODE_CONFIG_SYNC_NOT_REPORTED`；坏结构 →
+  `unknown` + `NODE_CONFIG_SYNC_INVALID`。非 `synced` **不影响已受理任务**：保留真实 `taskId` / `jobId`、
+  继续等待，不重发收费请求、不改 jobs 文件格式。`run --where` / `group run` 的成员透传该字段与 warnings。
+  `schema` 支持「命令路径 + 形态参数」变体（如 `moliai schema "run --where --execute"`），返回该形态的真实字段清单，
+  未知命令或形态报 `MOLIAI_ARG_INVALID`（不返回空结构）；`help --json` 只报基础形态。
+- 视频续写写前能力预检：`derive video-continuation` 的 `--dry-run` / `--explain` / 真实创建都会先查
+  `GET /canvases/{canvasId}/video-continuation-capability?model=<modelKey>`；`configurationStatus=unavailable` 时
+  以 `MOLIAI_UNSUPPORTED`（退出码 5）明确停止，`reasons` 列出缺失项，**零写入、零扣费**。`ready` 仅表示系统侧
+  配置就绪（能力已登记、路由分组已配置），**不代表供应商实测或上游支持**；报价成功（只查定价）不等于可执行。
+- 前提：本轮新增命令需要后端已部署对应路由（`/api/asset-hub/**`、`/api/canvases/{canvasId}/asset-nodes`、
+  `/api/projects/{projectId}/ai-generated-nodes`、`/api/canvases/{canvasId}/history-nodes`），分享、续写能力预检与
+  草稿同步同样依赖后端对应路由；且在下一个版本发布前公开的 0.10.18 二进制**不含**上述命令与能力——
+  调用返回 404 / `MOLIAI_UNSUPPORTED` 时先确认所连环境与 CLI 版本，别当成资产 / 记录不存在或模型不支持。
+
+### 修复
+
+- 画布生成提交的幂等重放不再被节点互斥误挡，也不再重复受理：同一个 `clientRequestId` 且请求指纹（`meta.requestHash`）
+  一致、已形成可重放 task / run 时，在节点租约准入前与取得租约后各做一次**只读**复核，命中直接返回原 task / 原 run
+  （`deduped=true`），**不重复预扣、不重复入队、不改节点草稿**；复核只读，不释放任何 dedupeKey。
+  缺 `requestHash` / `runId` 等元信息的存量任务无法证明是同一请求，**不冒充命中**，仍走正常受理。严格渠道（Web 与可信
+  developer，即 CLI）同 `clientRequestId` 但载荷不同仍返回 409 `IDEMPOTENCY_REQUEST_CONFLICT`；其余渠道保留既有宽松语义。
+
+### 发布前置（本阶段未完成）
+
+- 分享设置接口对非所有者由 403 改为 404：旧版 CLI（含 0.10.18）会把非 owner 的 `MOLIAI_SCOPE_DENIED`（退出码 3）
+  变成 `MOLIAI_NOT_FOUND`（退出码 2），属破坏性契约变更。正式发布含本次改动的新版 CLI 后，必须按
+  「新 CLI → 后端 → 网关」顺序执行：先发布新版 CLI（让用户可升级）、再部署后端（403→404 生效），最后以选定
+  正式版本提升后端要求的 CLI 最低 / 推荐版本并同步相关文档；本阶段源码尚未发布、未部署，不能单独提前提升线上门禁。
+- `asset` / `history` 新增命令与新增响应字段不触发上述版本门禁（旧 CLI 不调用新命令、忽略多余字段）。
+
+### 文档
+
+- `README.md` 新增「资产中心（asset）」与「历史记录（history）」两节（命令清单、参数语义、输出字段、软删、
+  「历史 ≠ task 结果」等边界），并补充与 `node add-to-assets` / `task get --with-result` 的区别。
+- `skills/moliai-cli-skill/SKILL.md` 的命令速查补充 asset / history 行，并新增「资产中心（asset）与历史记录（history）」要点清单；
+  `INSTALL-FOR-AGENTS.md` 的「装好之后」补充两类入口；`docs/test-delivery-guide.md` 同步命令速查、已知限制与附录 A/B 测试要点。
+- `README.md` 重写「作品分享」节（11 / 6 字段、项目级关闭、验证码与网页地址语义），新增「受理后草稿：`nodeConfigSync`」小节
+  与 `run --where` 执行结构，补充 derive 续写能力预检、故障条目与 `schema` 命令变体说明。
+- `skills/moliai-cli-skill/SKILL.md` 命令速查补 `canvas share` 与续写预检，派生节新增写前能力预检，
+  易错点补 `nodeConfigSync` 与分享两处反直觉语义；`INSTALL-FOR-AGENTS.md` 补分享入口与续写预检；
+  `docs/test-delivery-guide.md` 新增分享 / 草稿同步 / 续写预检验收节，并去掉固定命令总数。
+
 ## [0.10.18] - 2026-12-01
 
 ### 新增

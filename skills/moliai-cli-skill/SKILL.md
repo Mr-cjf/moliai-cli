@@ -2,10 +2,12 @@
 name: moliai-cli-skill
 description: 通过 moliai CLI 调用 MoliAi 能力：命令速查、成本安全规则（run 前必须先 --dry-run 看 estimatedCost）、写操作预演前后对照（--dry-run --diff）、参数校验与 400 可选值处理、破坏性操作确认、批量任务汇总通知、长任务轮询与错误信封解析。
 metadata:
-  version: "0.10.18"
+  version: "0.10.19"
 ---
 
 # MoliAi CLI Skill
+
+> **版本说明**：frontmatter 的 version 跟随 CLI 包版本；`canvas share` 的 `disable` 与新增字段、`asset`、`history` 等命令/能力需要包含对应支持的新版 CLI，并要求所连后端已部署对应路由。旧版 CLI 不包含这些命令/能力，以 `moliai <命令> --help` 是否列出为准。
 
 ## 开始前
 
@@ -89,6 +91,7 @@ metadata:
 | 身份/连通性 | `moliai whoami`（`data.balance` 是真实余额，`quota` 只是本地占位） |
 | 项目 → 画布 | `moliai project list` → `moliai canvas list -w <projectId>`（等价写法 `--project <projectId>`）；没有项目时 `moliai project create "<名称>"`（**CLI 只支持 `canvas`/无限画布模式**，顺带建一张同名画布；传统模式 `novel-promotion` 项目没有画布、CLI 无法操作，会直接报错，请到网页端创建；不自动写目录绑定，按输出 `next` 继续）。`project list` 分页：`--limit` 每页 1..200（默认 20）、`--page` **从 1 开始**；信封带 `page`（1 起，回显实际传入页码）/ `count` / `total` / `hasMore`，**`hasMore=true` 就是还有下一页**，别把默认 20 条当成全部项目 |
 | 绑定画布到当前目录 | `moliai canvas use <canvasId>` |
+| 作品分享（项目级；需后端已部署分享路由） | `moliai canvas share show <canvasId>` 看 11 个字段（含 `shareUrl` / `activeLinkCount`）→ `enable --days 7 --yes`（新建验证码链接，**不撤旧链接**）→ `disable --yes`（**项目级**一次撤销全部有效链接及授权，重复关闭 `revokedLinkCount=0`）；验证码只在写回执出现一次，不落盘、不写 URL；`isOwner=true` 不代表分享开启 |
 | 改画布名 / 复制画布（需后端已部署对应路由） | `moliai canvas rename "<新名>" [canvasId]`（只改名称，id 与绑定不变；409 `CANVAS_VERSION_CONFLICT` 不自动重试，先 `canvas show` 核对再重新执行）/ `moliai canvas copy [canvasId] --name "<副本名>"`（同项目内新建副本，**不自动绑定**，按输出 `next` 执行 `canvas use`；无幂等键，报错不等于没复制，先 `canvas list --project <源projectId>` 核对） |
 | 看画布与节点 | `moliai canvas show` / `moliai node list --limit 200` |
 | 画布体检（只读，零扣费） | `moliai diagnose` → 先看 `data.source`（`server` = 后端 Doctor 报告，`local` = 后端无该路由时的本地降级）；再按 `empty` / `failed` / `rerunnable` 查看问题，`--out report.json` 落盘 |
@@ -98,6 +101,12 @@ metadata:
 | 看节点完整字段 | `moliai node show <nodeId> [--connections]`（零裁剪；`node list` 是 12 字段精简视图，`content` / `modelParams` / `voiceState` 只在 `node show` 里有） |
 | 复制节点 | `moliai node duplicate <nodeId...> --offset-x 40 --offset-y 40 --dry-run` → 去掉 `--dry-run`（**偏移必填**；媒体不复制只引用；不支持的类型报 `MOLIAI_UNSUPPORTED`） |
 | 加入资产中心 | `moliai node add-to-assets <nodeId...> --folder <folderId>`（voice/audio 必填 `--folder`；image/video 可不传=未归档；**旧链路无幂等，重复执行会重复建资产**；有失败组退出码 6） |
+| 资产中心：查资产 | `moliai asset list --type character`（`--type` 必填，7 类；`--folder`/`--unfiled`/`--all` 三选一，缺省=all 且仍**单页**；`--page` **从 1**）/ `moliai asset get <assetId> --type character`（看 `mediaOptions[]` 再选媒体） |
+| 资产中心：改名/搬夹 | `moliai asset update <assetId> --type <t> --folder <folderId>` 或 `--unfiled`（至少一项；只改原资产，不是复制） |
+| 资产中心：软删 | `moliai asset delete <assetId> --type <t> --yes`（缺 `--yes` 退出码 10；软删进回收站，不永久删、不删媒体；无恢复命令） |
+| 资产中心：入画布 | `moliai asset add-to-canvas <assetId> --type <t> [--media <mediaId>] --canvas <c>`（character/location 必须 `--media`，不猜主图；**voice 不支持**，走 `voice catalog`/`apply`） |
+| 历史：查项目记录 | `moliai history list --project <projectId> [--type image\|video\|audio\|voice]`（`--page` **从 0**；只含已写历史记录，≠ 全部 task 结果） |
+| 历史：加回画布 | `moliai history add-to-canvas <recordId> --canvas <c>`（同项目可跨画布；voice 记录只导成普通 audio 试听，不绑音色） |
 | 查资产夹（拿 folderId） | `moliai folder list`（默认缩进成树；`--flat` 平铺、`--show-deleted` 含已删除）；输出 5 字段 `id`/`name`/`parentId`/`depth`/`sortOrder` |
 | 音色：读（零扣费） | `moliai voice catalog --scope owned --keyword <kw>`（拿 `selectionKey`）/ `moliai voice state <voice节点>` / `moliai voice capabilities <voice节点>`（看当前模型允许的参数） |
 | 音色：绑定（零扣费、同步） | `moliai voice apply <voice节点> --selection-key <key>`（无任务、不等待、不扣费；`--dry-run` 只校验并展示将要绑定的音色，不发写请求） |
@@ -111,8 +120,8 @@ metadata:
 | 整组批量执行 | `moliai group run "<组名>"`（预览）→ `moliai group run "<组名>" --execute`（真跑） |
 | 派生场景清单 | `moliai derive list` |
 | 深度动作捕捉（建节点，零扣费） | `moliai derive depth-capture <video节点> --resolution 480p --dry-run` |
-| 视频续写（建占位节点，零扣费） | `moliai derive video-continuation <video节点> --model <k> --from 0 --to 4 --prompt "继续推向窗外" --dry-run`（`--prompt` 可省略＝提交空串，模型自行接续） |
-| 视频续写生成（本地裁切+上传，扣费，需本机 ffmpeg） | `moliai derive video-continuation <video节点> --model <k> --from 0 --to 4 --duration 5 --resolution 720p --prompt "继续推向窗外" --run --max-cost <n>`（`--duration` 是输出秒数=计费秒数，与选段长度无关） |
+| 视频续写（建占位节点，零扣费） | `moliai derive video-continuation <video节点> --model <k> --from 0 --to 4 --prompt "继续推向窗外" --dry-run`（`--prompt` 可省略＝提交空串，模型自行接续；写前查续写能力预检，`unavailable` → `MOLIAI_UNSUPPORTED`） |
+| 视频续写生成（本地裁切+上传，扣费，需本机 ffmpeg） | `moliai derive video-continuation <video节点> --model <k> --from 0 --to 4 --duration 5 --resolution 720p --prompt "继续推向窗外" --run --max-cost <n>`（`--duration` 是输出秒数=计费秒数，与选段长度无关；预检不过则零写入零扣费） |
 | 预设图派生（零扣费建节点+连线） | `moliai derive panorama <image节点> --model tencent::gpt-image-2` / `moliai derive three-view <image节点>` / `moliai derive nine-grid <image节点>` / `moliai derive portrait-texture <image节点>` |
 | 超分（零扣费建节点+连线） | 图片：`moliai derive super-resolution <image节点> --size 1080p --dry-run --run`；视频：`moliai derive super-resolution <video节点> --resolution 1080P --dry-run --run`（视频按秒计费，只报价不跑） |
 | 涂鸦重绘（零扣费建节点+连线） | `moliai derive image-edit <image节点> --doodle ./doodle.png --model <k> --dry-run --run`（`--doodle` 是「源图+涂鸦」完整整图，不是 mask） |
@@ -316,9 +325,15 @@ CLI 报 `MOLIAI_CONFLICT`（退出码 9），**不自动重发**。CLI 只做一
      CLI 不插 `<mention>`（原样透传，后端编译成 `@视频N`，定位不到会 400）。
 5. 续写产出是 `mediaUrl` 为空的占位 `video` 节点，必须再生成才有产物；
    生成请用 `--run` 或对新建节点单独 `moliai run`（后者同样扣费，先 `--dry-run`）。
-6. 视频续写创建前 CLI 会先 `reference-media/prepare` 取 `sourceExpectations`（后端强制要求），
+6. **写前能力预检（`--dry-run` / `--explain` / 真实创建共用）**：先查该画布的续写能力
+   （`video-continuation-capability`，按 `--model` 查询）。`configurationStatus=ready` 只表示**系统配置就绪**
+   （能力已登记、路由分组已配置），**不是供应商实测**，也不代表上游保证或本机 ffmpeg / 网络 / 鉴权就绪；
+   `unavailable` 时直接 `MOLIAI_UNSUPPORTED`（退出码 5），`reasons` 说明缺什么，**零写入、零扣费**——
+   这不等于厂商或模型不支持，不要换模型硬试；报价（只查定价）成功也不等于可执行。查询模型由服务端回显并 trim，
+   CLI 按 `--model` 原值传入，不做额外归一化。预检 404 只追加版本核对提示，不降级放行。
+7. 视频续写能力预检通过后、创建前 CLI 会先 `reference-media/prepare` 取 `sourceExpectations`（后端强制要求），
    这一步会登记素材元数据；`--dry-run` 不调它。
-7. **续写 `--run` 走 `frontend_clip`**：CLI 下载源视频 → 本地 ffmpeg 裁切 `[--from,--to)` → 上传片段
+8. **续写 `--run` 走 `frontend_clip`**：CLI 下载源视频 → 本地 ffmpeg 裁切 `[--from,--to)` → 上传片段
    （`clipMediaId` = storageKey）→ 提交时补 `options.duration` / `options.resolution` /
    `videoContinuation.inputMode=frontend_clip / clipMediaId / clipDurationMs / extensionDurationSeconds`。
    因此：
@@ -458,6 +473,50 @@ CLI 报 `MOLIAI_CONFLICT`（退出码 9），**不自动重发**。CLI 只做一
 7. 不支持的类型是**整批拒绝**（`MOLIAI_UNSUPPORTED`，列出 `[{nodeId,nodeType,reason}]`，零写请求），
    不是「跳过这个、继续其它」。去掉这些节点再执行。
 8. 先 `--dry-run`：链路 A 显示 `capability`（`canExport` / `defaultName` 等），链路 B 显示分组计划，均不发写请求。
+
+## 资产中心（`asset`）与历史记录（`history`）
+
+这两个命令组管理**已经存在的资产与生成记录**，不是生成入口；除 `asset delete`（软删）外都不扣费、不建任务。
+
+### 资产中心：`asset`
+
+1. **`--type` 是必填的 wire 值，7 类互斥、区分大小写、无别名**：`character` / `location` / `item` / `video` /
+   `audio` / `voice` / `free-creation`。传错值本地直接报错并列出可选值，不会按前缀或复数名猜。
+2. **两个 list 的页码基准不同**：`asset list` 的 `--page` **从 1 开始**（默认 1），`history list` 的 `--page`
+   **从 0 开始**；`--page-size` 都是 1..100（默认 20）。别把一套翻页参数跨命令复用。
+3. `asset list` 的 `--folder` / `--unfiled` / `--all` 三选一互斥，都不传等价于 `--all`（该类型全部归档范围，含未归档；`--unfiled` 只列未归档）；`--all` 也仍只返回
+   **单页**（看 `hasMore` 决定要不要翻页，别当成全量）。`--keyword` 不能空白；`--media-type image|video|audio`
+   只对 `--type free-creation` 有效，其它类型传了直接报错。
+4. **媒体来源只能从 `asset get` 的 `mediaOptions[]` 里选**：`character` / `location` 入画布时必须显式
+   `--media <mediaId>`，CLI **不猜主图、不猜当前选中图**。`mediaId` 是媒体对象 id——不要把 `assetId`、
+   `storageKey`、网页 URL 里的前缀当媒体 id；`mediaUrl` 可能是相对路径或内部引用，不保证公网可访问。
+5. **改名 / 搬目录用 `asset update`，不要重跑 `node add-to-assets`**：后者是 quick-add，会**复制出一个新资产**。
+   `asset update` 至少给一项（`--name` / `--folder` / `--unfiled`），`--folder` 与 `--unfiled` 互斥；
+   两项都不传时完全不发送 `folderId`，不会误把资产挪走。`--name` trim 后必须非空，不支持清空。
+6. **`asset delete` 是软删且必须 `--yes`**：缺 `--yes` 以退出码 10（`MOLIAI_CONFIRM_REQUIRED`）拒绝且不发请求；
+   删除只写 `deletedAt` 进回收站，不永久删除、不清理媒体文件，也没有恢复命令。汇报时不要说「永久删除」。
+7. **`asset add-to-canvas` 的 `voice` 直接不支持**（`MOLIAI_UNSUPPORTED`）：音色绑定走
+   `moliai voice catalog` → `moliai voice apply`；不要把音色试听音频当 TTS 节点导入。
+   `item` / `video` / `audio` / `free-creation` 的媒体由服务端确认，CLI 不拼媒体 id / URL。
+   成功回执必须带真实非空 `mediaId` 与 `mediaUrl`，`--x` / `--y` 默认 0（空串不当作 0）。
+8. **写请求零重试**：超时 / 断连 / 5xx 时结果未知，不自动重发、不自动删节点。`nodeId` 是预生成、用于核对的
+   标识，**不是幂等键**：先用它执行 `moliai node show <nodeId> --canvas <canvasId>` 核对，**未经核实不要重发，
+   无论是否换新 `nodeId`**（换新 id 可能重复插入节点）。**404 只说明「按这个 id 找不到」，不能证明在途写入
+   最终不生效**。`asset update` 结果未知则先 `asset get` 核对。媒体是复用引用，不会重新上传。
+
+### 历史记录：`history`
+
+9. **`history list --project` 必填，历史是项目级数据**：没有 `--canvas` 过滤；`sourceCanvasId` 是产出时所在画布，
+   不是要加回的目标画布。`--type image|video|audio|voice` 省略 = 全部类型；非法值本地报错，不会退化成「不过滤」。
+   `--type image` 只匹配普通图片，不是所有图片产物。只含**已写入历史记录**的产物，**不等于全部 task 结果**
+   ——查任务与完整结果仍用 `moliai task get <taskId> --with-result`，下载用 `download --task`。
+10. **`history add-to-canvas` 是同项目内新建节点，不是恢复**：原节点删除后记录仍可用，原记录 / 原媒体都保留；
+    媒体地址、节点类型、项目归属由后端按记录读取，CLI 不伪造。`voice` 记录只导成普通 `audio` 试听，
+    **不绑定音色**；全景图 / 深度图按普通 `image` / `video` 导入并在 `notices` 说明。
+    源 `taskId` 只作来源信息，不会成为新节点的活动任务 id。
+11. **它也是写请求，零重试**：`nodeId` 只是预生成用于核对的标识，**不是幂等键**——结果未知先用 `node show` 核对，
+    未经核实不要重发（无论是否换新 `nodeId`；换新 id 可能重复插入，同一 `recordId` 允许被多次加入画布），
+    404 不证明写入最终不生效；不要用「再发一次」当核对。
 
 ## 预设图派生（`derive panorama` / `three-view` / `nine-grid` / `portrait-texture`）
 
@@ -752,6 +811,15 @@ moliai apply -f plan.json --prune --yes           # 搭建 + 清理（删除，2
    属于来源记录，保留但不代表副本有活动任务。副本的节点 / 连线 / 编组都是**全新 id**。
    `--name` 省略（或 `null`）才由后端生成「源名 + `- 副本`」；显式空白名 CLI 本地就拒（`MOLIAI_ARG_INVALID`），
    别用空白代替省略。
+8. **`run` 受理成功不等于草稿已保存**：响应 `nodeConfigSync` 只有 `status="synced"` 才算保存成功；
+   `conflict` 表示画布在你提交期间被改过，**用户的新值保留**、本次草稿没写入；`failed` / `unknown` 或字段缺失
+   （`nodeConfigSync=null` + `NODE_CONFIG_SYNC_NOT_REPORTED`）都**不影响已受理的任务**——继续正常 `wait` / 查结果，
+   不要重发 `run`（会重复扣费），也不要取消退款。只有用户关心「下次打开节点是否还带这次的 prompt / 模型 / 参数」时
+   才需要提示他手动核对。`run --where` / `group run` 的成员各自带该字段，汇总 warnings 不妨碍整组其余成员。
+9. **分享有两个反直觉点**：`canvas share show` 的 `isOwner=true` 只说明你是项目 owner，**不代表分享开着**
+   （关闭后 owner 自己仍可访问）；`enable` 新建链接**不会撤销旧链接**，旧链接继续有效到各自 `expiresAt`，
+   `expiresAt` 是最近创建且仍有效的那条链接的截止（按 `createdAt DESC` / `id DESC`），不是全项目截止；`activeLinkCount` 是当前有效链接数量。验证码只在 `enable` 的写回执里出现一次，CLI 不保存，
+   丢了只能重新生成；`disable` 是**项目级**撤销全部有效链接及授权，重复关闭返回 `revokedLinkCount=0`。
 
 ## 任务取消（`task cancel`）
 
@@ -847,7 +915,7 @@ moliai apply -f plan.json --prune --yes           # 搭建 + 清理（删除，2
 
 ## 环境变量
 
-`MOLIAI_BASE_URL`（后端地址覆盖，优先级低于 `--base-url`）、`MOLIAI_TOKEN`（覆盖本地凭据，必须同时设 `MOLIAI_BASE_URL`）、`MOLIAI_ACCOUNT`（本次进程使用的账号：userId / 昵称 / 账号 id；优先级低于 `--account`、高于凭据文件里的 defaultAccount；匹配不到直接报错并列出可用账号，不回退默认）、`MOLIAI_CANVAS`（当前画布）、`MOLIAI_CONFIG_DIR`（配置目录）、`MOLIAI_CDN_DOMAIN`（受信 CDN 域名）、`MOLIAI_AGENT_LABEL`（作业标签默认值，优先级低于 `--label`）、`MOLIAI_MAX_COST`（成本上限，优先级低于 `--max-cost`）、`MOLIAI_JOBS_DIR`（作业记录目录）、`MOLIAI_WEB_URL`（`login web` 前端站点，优先级低于 `--web-url`）、`MOLIAI_JSON_NO_ESCAPE`（`1`/`true` = 关闭 Windows 下 JSON 的 `\uXXXX` 转义；`0`/`false`/不设 = 转义；其它取值报 `MOLIAI_ARG_INVALID`）。
+`MOLIAI_BASE_URL`（后端地址覆盖，优先级低于 `--base-url`）、`MOLIAI_TOKEN`（覆盖本地凭据，必须同时设 `MOLIAI_BASE_URL`）、`MOLIAI_ACCOUNT`（本次进程使用的账号：userId / 昵称 / 账号 id；优先级低于 `--account`、高于凭据文件里的 defaultAccount；匹配不到直接报错并列出可用账号，不回退默认）、`MOLIAI_CANVAS`（当前画布）、`MOLIAI_CONFIG_DIR`（配置目录）、`MOLIAI_CDN_DOMAIN`（受信 CDN 域名）、`MOLIAI_AGENT_LABEL`（作业标签默认值，优先级低于 `--label`）、`MOLIAI_MAX_COST`（成本上限，优先级低于 `--max-cost`）、`MOLIAI_JOBS_DIR`（作业记录目录）、`MOLIAI_WEB_URL`（前端站点地址，`login web` 的授权页与 `canvas share` 的分享链接共用；优先级低于 `--web-url`；只接受 https 或 loopback http；未设置时 `login web` 打印待访问地址、分享命令的 `shareUrl=null`，`enable` 写前必须先有合法地址）、`MOLIAI_JSON_NO_ESCAPE`（`1`/`true` = 关闭 Windows 下 JSON 的 `\uXXXX` 转义；`0`/`false`/不设 = 转义；其它取值报 `MOLIAI_ARG_INVALID`）。
 
 `MOLIAI_ACCOUNT` 与 `MOLIAI_TOKEN` **互斥**：同时设置会直接报 `MOLIAI_ARG_INVALID`（直接给的令牌无法对应本地账号）——要指定账号就别设 `MOLIAI_TOKEN`，要直接用令牌就别指定账号。
 

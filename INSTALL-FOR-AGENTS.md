@@ -46,13 +46,13 @@ CLI 是闭源软件，源码不公开，以单文件可执行程序分发。
 **macOS / Linux**
 
 ```bash
-curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.18/install.sh | sh
+curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.19/install.sh | sh
 ```
 
 **Windows（PowerShell）**
 
 ```powershell
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.18/install-boot.ps1 | iex
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.19/install-boot.ps1 | iex
 ```
 
 注意：不要用 `irm .../install.ps1 | iex`。该文件带 UTF-8 BOM，管道进 `Invoke-Expression` 会导致 `ParseException`（PowerShell 5.1 和 7.x 均如此）。`install-boot.ps1` 是无 BOM 的纯 ASCII 引导脚本，负责下载并按 UTF-8 解码执行真正的安装器。
@@ -68,14 +68,14 @@ irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.18/install-boot
 如果执行环境不允许运行远程脚本，先下载审查内容再执行：
 
 ```bash
-curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.18/install.sh -o install.sh
+curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.19/install.sh -o install.sh
 # 检查内容后再执行
 sh install.sh
 ```
 
 ```powershell
 # Windows：下载后执行，install.ps1 在这条路径下是正常的
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.18/install.ps1 -OutFile install.ps1
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.19/install.ps1 -OutFile install.ps1
 # 检查内容后再执行
 .\install.ps1
 ```
@@ -113,7 +113,7 @@ sha256sum -c SHA256SUMS.txt
 
 ### 2.3 npm（⚠️ 当前不可用，不要用这条路安装）
 
-`@moliai/cli@0.10.18` **尚未发布到 npm**（`npm view @moliai/cli` 直接返回 404），`npm install -g @moliai/cli` / `npx @moliai/cli` 现在都会失败——**不要尝试 npm 安装或升级**，装 CLI 只能用 2.1 一键安装脚本或 2.2 手动下载。
+`@moliai/cli@0.10.19` **尚未发布到 npm**（`npm view @moliai/cli` 直接返回 404），`npm install -g @moliai/cli` / `npx @moliai/cli` 现在都会失败——**不要尝试 npm 安装或升级**，装 CLI 只能用 2.1 一键安装脚本或 2.2 手动下载。
 
 包名是 `@moliai/cli`，安装后的命令名是 `moliai`；等它将来真正发布到 npm 后，这条路线才需要 Node.js **≥ 20**。
 
@@ -122,7 +122,7 @@ sha256sum -c SHA256SUMS.txt
 ## 3. 验证安装
 
 ```bash
-moliai --version    # 应输出 0.10.18
+moliai --version    # 应输出 0.10.19
 moliai help         # 应列出命令树
 moliai doctor       # 本机自检，恒以退出码 0 结束，看 data.healthy
 ```
@@ -324,6 +324,14 @@ moliai feedback --symptom "run 提交后一直 queued" \
   「不存在」与「生成中不可写」），含续写节点时返回 409 `CANVAS_REFERENCE_MEDIA_CHANGED`——这些都是明确拒绝，
   等条件满足再提交，不要重试（只读画布、没有归属项目的历史画布同样是 404，也没开始复制）。源数据结构引用破损
   （引用不存在的节点 / 编组）时是 **5xx 整笔失败并回滚**，不是 409，别按「稍后重试」处理。
+- 分享画布（`canvas share`，**需要后端已部署分享路由**）：`moliai canvas share show <canvasId>` 读项目级分享设置
+  （11 个字段，含 `shareUrl` / `activeLinkCount`）；`moliai canvas share enable <canvasId> --days 1|7|30 [--code <7位验证码>] --yes`
+  新建一条验证码链接；`moliai canvas share disable <canvasId> --yes` 是**项目级关闭**——一次撤销该项目全部有效链接及其授权。
+  `enable` **不撤销旧链接**，`--days 1` 也不会缩短已存在的链接；验证码只在写回执里出现一次，CLI 不落盘、不缓存、
+  不写进 `shareUrl`，丢了只能重新生成。`shareUrl` 由网页地址拼出（`--web-url` > `MOLIAI_WEB_URL`），两者都没有时
+  `show` 仍能读设置但 `shareUrl=null`，`enable` 在**写之前**就报 `MOLIAI_ARG_INVALID`。`isOwner=true` 只说明你是项目
+  owner，**不代表分享开着**（关闭后 owner 自己仍可访问）。`disable` 重复关闭返回 `revokedLinkCount=0`；非 owner
+  时后端预检 GET 直接 404，CLI 报 `MOLIAI_NOT_FOUND`（`MOLIAI_SCOPE_DENIED` 仅是收到异常 `isOwner=false` 的防御分支）。这些命令都是写请求，结果未知时先 `show` 核对，别重发。
 - 看模型与参数：`moliai model list` / `moliai model <modelKey>`
 - 生成预演（零成本）：`moliai run <node> --dry-run --model <k> --prompt "<p>"`
 - 真实提交需要用户明确同意，并先展示 `--dry-run` 的 `estimatedCost` 与 `warnings`
@@ -331,10 +339,24 @@ moliai feedback --symptom "run 提交后一直 queued" \
 - 复制节点：`moliai node duplicate <nodeId...> --offset-x 40 --offset-y 40 --dry-run`，确认后去掉 `--dry-run`。
   **`--offset-x` / `--offset-y` 都是必填**（不偏移副本与原节点完全重叠）；媒体**不复制**，副本只引用同一份媒体；
   不支持的类型（如 `depth_capture`）报 `MOLIAI_UNSUPPORTED`，不要改参数硬试
+- **版本前提**：资产中心 / 历史记录 / 续写能力预检等新增命令与能力需要包含对应支持的新版 CLI，并要求所连后端已部署对应路由（`moliai asset --help` / `moliai history --help` 能列出子命令即已就绪）；旧版 CLI 不包含这些新增能力。
 - 加入资产中心：`moliai node add-to-assets <nodeId...> --folder <folderId>`。**`--folder` 只有 voice/audio
   必填**（image/video 不传 = 未归档）；**有失败组时退出码是 6 而不是 0**，但 `ok: true` 结果仍完整输出——
   汇报要看 `failed` / `groups[].error`，不要说「全部成功」；**旧链路（image/video）不幂等，重复执行会重复建资产，
   不要自动重试**；先加 `--dry-run` 看计划（不发写请求）
+- 资产中心（已归档资产的读 / 改 / 入画布）：`moliai asset list --type character`（`--type` 必填，7 类；
+  `--folder` / `--unfiled` / `--all` 三选一，缺省=all（该类型全部归档范围，含未归档）且仍只返回**单页**；`--page` **从 1 开始**）→
+  `moliai asset get <assetId> --type character` 看 `mediaOptions[]` → 改名 / 搬夹用
+  `moliai asset update <assetId> --type <t> --folder <folderId>` 或 `--unfiled`（至少一项；只改原资产，
+  **不要重跑 `node add-to-assets` 搬目录**，那会复制新资产）→ 入画布用
+  `moliai asset add-to-canvas <assetId> --type <t> [--media <mediaId>]`（**character / location 必须 `--media`**，
+  不猜主图；`voice` 不支持，走 `voice catalog` / `voice apply`）。`asset delete` 必须 `--yes`，
+  只做软删（进回收站），没有恢复或永久删除命令。
+- 历史记录（项目级已生成记录）：`moliai history list --project <projectId> [--type image|video|audio|voice]`
+  （`--page` **从 0 开始**；只含已写入历史记录的产物，**不等于全部 task 结果**；查任务仍用 `task get --with-result`）→
+  `moliai history add-to-canvas <recordId> --canvas <canvasId>`（同项目可跨画布，原节点删除后记录仍可用；
+  voice 记录只导成普通 audio 试听，不绑定音色）。这些写命令都零重试：`nodeId` 只是预生成用于核对的标识，**不是幂等键**——结果未知先用
+  `moliai node show <nodeId> --canvas <canvasId>` 核对，未经核实不要重发（无论是否换新 `nodeId`；换新 id 可能重复插入，同一 `recordId` 允许多次加入画布）；**404 不证明在途写入最终不生效**。
 - 音色节点：`moliai voice catalog` → `moliai voice apply <voice节点> --selection-key <key>`（绑定是同步写，不扣费、没有任务要等）；
   造音色 `moliai voice design <voice节点> --preview-text "<5–200 字>" --prompt "<描述>" --dry-run`，把报价交给用户、
   得到同意后再去掉 `--dry-run` 并加 `--max-cost <n>`；
@@ -346,7 +368,9 @@ moliai feedback --symptom "run 提交后一直 queued" \
 - 视频续写：`moliai derive video-continuation <video节点> --model <k> --from 0 --to 4 --prompt "<下一段剧情>" --dry-run`，
   确认后去掉 `--dry-run` 并加 `--run --duration <秒>`（会扣费，需系统 ffmpeg）。**续写提示词用 `--prompt`**：
   可省略，省略时提交空串、模型自行接续（续写内容不可控）；显式 `--prompt ""` 会报错，要省略就整个不传；
-  `--prompt` 里不要手写 `<mention>`（CLI 不展开，后端解析不到会 400）
+  `--prompt` 里不要手写 `<mention>`（CLI 不展开，后端解析不到会 400）。
+  写前会查续写能力预检：`configurationStatus=unavailable` 时 `MOLIAI_UNSUPPORTED`（退出码 5）直接停止、
+  零写入零扣费——只说明系统侧 profile / 路由配置没就绪，**不代表供应商或模型不支持**；报价成功也不等于可执行。
 
 详细命令与成本规则见随包安装的 Skill，以及 `moliai help --json`。
 

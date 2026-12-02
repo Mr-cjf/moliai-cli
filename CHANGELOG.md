@@ -6,6 +6,24 @@
 
 （无）
 
+## [0.10.20] - 2026-12-02
+
+### 修复
+
+- `asset get`（七类资产 `character` / `location` / `item` / `video` / `audio` / `voice` / `free-creation`）：
+  后端详情接口的响应体是平铺对象（`assetType` / `assetId` / `mediaOptions` 等直接在最外层），
+  此前 CLI 按 `{ asset }` 解包，导致 HTTP 200 也报「资产详情响应缺少 asset 对象」并以退出码 5 失败；
+  现改为按平铺响应体解析。CLI 自身输出结构不变（仍为 `data.asset`）。
+- `asset get` / `asset add-to-canvas` 依赖的资产登记修复（后端）：此前 quick-add 把媒体复制到受控目标 key 后
+  没有登记媒体对象，`mediaId` 直接复用了这个 key（`mediaUrl` 一直就是受控 key），导致详情里的媒体 id
+  不是真实 UUID、入画布拿不到可用媒体。现在复制后登记真实 `mediaId`，`video` 复用已有登记；
+  旧资产不迁移、不自动修好，本修复只作用于此后新加入资产中心的资产。
+  已复制的存储文件不随数据库事务回滚，登记失败可能遗留对象。
+- `asset add-to-canvas` / `history add-to-canvas` 建节点失败修复（后端）：两个入口此前在编排层自行开启事务，
+  与节点写入流程冲突并导致请求失败。现移除这层外层事务，保留权限、媒体和版本校验，
+  节点创建与版本推进仍由原有写入流程完成。
+  上述媒体登记与导入两项修复需配套服务端部署才生效；`asset get` 的解析修复在包含本次改动的 CLI 二进制中生效。
+
 ## [0.10.19] - 2026-12-02
 
 ### 新增

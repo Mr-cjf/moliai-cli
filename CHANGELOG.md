@@ -4,6 +4,21 @@
 
 ## [Unreleased]
 
+（无）
+
+## [0.10.22] - 2026-12-04
+
+### 新增
+
+- `derive video-continuation` 提交前校验源视频分辨率，不足时本地拒绝（不下载、不上传、不扣费）。
+- `diagnose` 对续写节点给出 `derive video-continuation` 命令，并在源视频分辨率不足时提示具体数值与替代分辨率。
+
+### 修复
+
+- `voice cost` 正确识别预扣交易（预扣行状态为 `processing` 时被当成查不到，翻页至上限后报 `unavailable`）。
+- `run` 系列命令对视频续写节点统一拒绝，覆盖 `--where` / `--rerun-failed` / `group run` / `apply --run`（此前仅单节点拦截）。
+- `doctor` 不再把未识别宿主列为警告。
+
 ### 文档
 
 - 说明 `--fields` 为输出白名单，`deduped` 需显式列出，避免误判为版本未修复。

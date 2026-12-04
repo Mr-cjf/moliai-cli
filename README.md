@@ -19,10 +19,10 @@
 1. 判断我的系统（Windows / macOS / Linux）和架构
 2. 执行对应的一键安装命令：
    - macOS / Linux：
-     curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.21/install.sh | sh
+     curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.22/install.sh | sh
    - Windows PowerShell：
-     irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.21/install-boot.ps1 | iex
-3. 验证安装：moliai --version（应为 0.10.21）、moliai doctor（看 healthy 是否为 true）
+     irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.22/install-boot.ps1 | iex
+3. 验证安装：moliai --version（应为 0.10.22）、moliai doctor（看 healthy 是否为 true）
 4. 安装 Agent Skill：moliai setup --agent all，然后 moliai setup --check 确认
 5. 把登录命令原样给我，由我本人执行（不要向我要 API KEY，也不要把它写进任何文件或对话）：
    moliai login key --base-url https://dance.aidancevid.com/api
@@ -45,7 +45,7 @@
 | 情况 | 怎么做 |
 |---|---|
 | 有 AI 编程工具（Claude Code / Codex / DSH） | 复制上面那段话给它 |
-| 没有 AI 工具，用命令行 | `curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.21/install.sh \| sh`（Windows 用 `irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.21/install-boot.ps1 \| iex`） |
+| 没有 AI 工具，用命令行 | `curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.22/install.sh \| sh`（Windows 用 `irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.22/install-boot.ps1 \| iex`） |
 | 想自己控制 | 从 [Releases](https://github.com/Mr-cjf/moliai-cli/releases) 手动下载 |
 
 ---
@@ -63,13 +63,13 @@
 macOS / Linux：
 
 ```bash
-curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.21/install.sh | sh
+curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.22/install.sh | sh
 ```
 
 Windows PowerShell：
 
 ```powershell
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.21/install-boot.ps1 | iex
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.22/install-boot.ps1 | iex
 ```
 
 脚本会：识别平台 → 从 Releases 下载对应二进制 → 校验 SHA256 → 安装到 `~/.local/bin`（Windows 为 `%USERPROFILE%\bin`）→ 处理 PATH → 执行 `moliai --version` 验证。
@@ -80,20 +80,20 @@ irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.21/install-boot
 > **Windows PowerShell 中文乱码**：如遇中文输出乱码，先执行
 > `[Console]::OutputEncoding = [Text.Encoding]::UTF8`（只影响当前会话，无需改任何代码或配置）。
 
-可用环境变量覆盖：`MOLIAI_VERSION`（默认 `v0.10.21`）、`MOLIAI_INSTALL_DIR`。
+可用环境变量覆盖：`MOLIAI_VERSION`（默认 `v0.10.22`）、`MOLIAI_INSTALL_DIR`。
 
 不想直接管道执行，可以先下载审查：
 
 ```bash
 # macOS / Linux
-curl -fsSLO https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.21/install.sh
+curl -fsSLO https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.22/install.sh
 less install.sh        # 看完再执行
 sh install.sh
 ```
 
 ```powershell
 # Windows
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.21/install.ps1 -OutFile install.ps1
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.22/install.ps1 -OutFile install.ps1
 notepad install.ps1    # 看完再执行
 .\install.ps1
 ```
@@ -148,10 +148,10 @@ moliai --version
 
 ```bash
 # macOS / Linux
-curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.21/install.sh | sh
+curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.22/install.sh | sh
 
 # Windows PowerShell（必须用 install-boot.ps1，不要 install.ps1 | iex）
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.21/install-boot.ps1 | iex
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.22/install-boot.ps1 | iex
 ```
 
 包名是 `@moliai/cli`，安装后命令名是 `moliai`；等它将来真正发布到 npm 后，这条路线才需要 Node.js ≥ 20。
@@ -651,7 +651,7 @@ Windows 下替换由 `.update.bat` 在 CLI 退出后完成（`replaced: false`�
 |---|---|---|
 | `node-version` | 本机 | Node 主版本 ≥ 20 为 `pass`，否则 `fail` |
 | `config-dir-writable` | 本机 | 配置目录（`~/.moliai`）写探针成功为 `pass`，否则 `fail` |
-| `host-detection` | 本机 | 识别到 claude / codex / dsh 宿主为 `pass`，未识别为 `warn` |
+| `host-detection` | 本机 | 识别到 claude / codex / dsh 宿主为 `pass`（消息带命中的环境变量）；未识别同样为 `pass`，消息为「按通用 CLI 环境运行」——CLI 不限制宿主，识别结果只影响展示 |
 | `network-sandbox` | 本机 | 无沙箱网络限制信号为 `pass`，检测到为 `warn` |
 | `gateway-reachable` | 联网 | `GET /user/profile` 2xx → `pass`（带延迟）；401/403 → `warn`（网关通但鉴权有问题）；其它状态/网络错误 → `fail`（区分超时 / DNS / TLS / 连接被拒） |
 | `token-validity` | 本机（读凭据） | 无 token → `fail`；已过期 → `fail`（保存了有效 API KEY 时降为 `warn`，下次请求会自动续期）；剩余 < 24 小时 → `warn`；正常 → `pass`。消息里说明是否会自动续期：存了 KEY → 「剩余不足阈值自动续期」；KEY 被后端拒绝过 → 「需重新 login key」；没存 KEY → 「过期后需重新登录」。doctor 本身**不发起续期请求** |
@@ -709,6 +709,9 @@ moliai diagnose [canvasId] [--out report.json]
 
 `failed[].remediation` 可直接复制执行：后端模式用后端给出的命令（如 `moliai run "<节点名>" --rerun-failed`），
 本地模式用 `moliai run "<节点名>"`（节点无名称时用 nodeId）。
+**例外：视频续写节点**（`derivationType=video_continuation`）——`run` 对这类节点直接拒绝，CLI 会把建议覆盖为
+`moliai derive video-continuation <源节点id> <canvasId> --from ... --to ... --duration ... --model ... --run`，
+原始后端建议保留在 `remediationOriginal`；画布节点上取不到的参数（如续写秒数）用 `<占位符>` 表示，需自行填写。
 
 输出结构（`--out` 落盘内容与 stdout 的 `data` 完全相同；两种来源字段一致）：
 

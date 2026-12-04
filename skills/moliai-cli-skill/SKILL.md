@@ -2,7 +2,7 @@
 name: moliai-cli-skill
 description: 通过 moliai CLI 调用 MoliAi 能力：命令速查、成本安全规则（run 前必须先 --dry-run 看 estimatedCost）、写操作预演前后对照（--dry-run --diff）、参数校验与 400 可选值处理、破坏性操作确认、批量任务汇总通知、长任务轮询与错误信封解析。
 metadata:
-  version: "0.10.21"
+  version: "0.10.22"
 ---
 
 # MoliAi CLI Skill
@@ -425,6 +425,9 @@ CLI 报 `MOLIAI_CONFLICT`（退出码 9），**不自动重发**。CLI 只做一
    `notImplemented` 中声明未实现，恒为空数组。
 4. `source=local` 时只有 `empty` / `failed`（`remediation` 为 `moliai run "<节点名>"`），
    `rerunnable` / `refErrors` / `orderRisks` 恒为空数组，`notImplemented` = `["rerunnable","refError","orderRisk"]`。
+   例外：**视频续写节点**（`derivationType=video_continuation`）不能用 `run` 重跑——CLI 会把 `remediation`
+   覆盖为 `moliai derive video-continuation <源节点id> <canvasId> --from ... --to ... --duration ... --model ... --run`
+   （原始值在 `remediationOriginal`；`--duration` 等取不到的参数是 `<占位符>`，不要照抄执行）。
 5. 什么情况**不降级**（直接报错）：`POST` 404 但 `serverCode` 是业务码（`DOCTOR_*` / `CANVAS_*`）、
    5xx、401/403、网络错误——那是真实故障/业务拒绝，降级会把问题掩盖成「扫不到问题」。
 6. 环境自检用 `moliai doctor`（本机 + 连接环境），**不要混用**：`doctor` 不看画布内容，`diagnose` 不看环境。

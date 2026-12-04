@@ -558,6 +558,17 @@ moliai model list --type video      # 看你的账号能用哪些模型
   `details.availableFields` 会列出元素实际有的键名；只有**部分**元素缺字段（如只有失败任务才有的 `errorCode`）
   仍只给 warning + 局部空值，数组为空时没有元素可检查，也不报错。
 
+`--fields` 是**输出白名单**：只输出点名的键，没点名的键不会出现在 `data` 里。`deduped` 属于可选键，
+想用它判断幂等命中就必须显式包含，否则会被过滤掉，容易被误判成该版本没有这个字段：
+
+```bash
+moliai run <node> --model <k> --fields taskId,jobId,status,deduped
+```
+
+```json
+{ "ok": true, "data": { "taskId": "...", "jobId": "...", "status": "completed", "deduped": true } }
+```
+
 ### 认证
 
 | 命令 | 说明 | 最小示例 |

@@ -46,13 +46,13 @@ CLI 是闭源软件，源码不公开，以单文件可执行程序分发。
 **macOS / Linux**
 
 ```bash
-curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.20/install.sh | sh
+curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.21/install.sh | sh
 ```
 
 **Windows（PowerShell）**
 
 ```powershell
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.20/install-boot.ps1 | iex
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.21/install-boot.ps1 | iex
 ```
 
 注意：不要用 `irm .../install.ps1 | iex`。该文件带 UTF-8 BOM，管道进 `Invoke-Expression` 会导致 `ParseException`（PowerShell 5.1 和 7.x 均如此）。`install-boot.ps1` 是无 BOM 的纯 ASCII 引导脚本，负责下载并按 UTF-8 解码执行真正的安装器。
@@ -68,14 +68,14 @@ irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.20/install-boot
 如果执行环境不允许运行远程脚本，先下载审查内容再执行：
 
 ```bash
-curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.20/install.sh -o install.sh
+curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.21/install.sh -o install.sh
 # 检查内容后再执行
 sh install.sh
 ```
 
 ```powershell
 # Windows：下载后执行，install.ps1 在这条路径下是正常的
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.20/install.ps1 -OutFile install.ps1
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.21/install.ps1 -OutFile install.ps1
 # 检查内容后再执行
 .\install.ps1
 ```
@@ -113,7 +113,7 @@ sha256sum -c SHA256SUMS.txt
 
 ### 2.3 npm（⚠️ 当前不可用，不要用这条路安装）
 
-`@moliai/cli@0.10.20` **尚未发布到 npm**（`npm view @moliai/cli` 直接返回 404），`npm install -g @moliai/cli` / `npx @moliai/cli` 现在都会失败——**不要尝试 npm 安装或升级**，装 CLI 只能用 2.1 一键安装脚本或 2.2 手动下载。
+`@moliai/cli@0.10.21` **尚未发布到 npm**（`npm view @moliai/cli` 直接返回 404），`npm install -g @moliai/cli` / `npx @moliai/cli` 现在都会失败——**不要尝试 npm 安装或升级**，装 CLI 只能用 2.1 一键安装脚本或 2.2 手动下载。
 
 包名是 `@moliai/cli`，安装后的命令名是 `moliai`；等它将来真正发布到 npm 后，这条路线才需要 Node.js **≥ 20**。
 
@@ -122,7 +122,7 @@ sha256sum -c SHA256SUMS.txt
 ## 3. 验证安装
 
 ```bash
-moliai --version    # 应输出 0.10.20
+moliai --version    # 应输出 0.10.21
 moliai help         # 应列出命令树
 moliai doctor       # 本机自检，恒以退出码 0 结束，看 data.healthy
 ```
@@ -370,7 +370,13 @@ moliai feedback --symptom "run 提交后一直 queued" \
   可省略，省略时提交空串、模型自行接续（续写内容不可控）；显式 `--prompt ""` 会报错，要省略就整个不传；
   `--prompt` 里不要手写 `<mention>`（CLI 不展开，后端解析不到会 400）。
   写前会查续写能力预检：`configurationStatus=unavailable` 时 `MOLIAI_UNSUPPORTED`（退出码 5）直接停止、
-  零写入零扣费——只说明系统侧 profile / 路由配置没就绪，**不代表供应商或模型不支持**；报价成功也不等于可执行。
+  零写入零扣费——可能是目标模型超出产品范围，也可能是系统侧 profile / 路由配置没就绪；都不代表供应商或模型
+  本身不支持，报价成功也不等于可执行。
+  续写**目标模型目前仅支持 Seedance 2.5**（源视频由哪个模型生成不限）；`--model` 必填精确 `provider::modelId`，
+  CLI 只校验格式并原样传给服务端。当前已登记的 2.5 key 示例：`wetoken::doubao-seedance-2-5-260628-wetoken7`、
+  `wetoken::bytedance-seedance-2-5-260628`、`tokenproto::doubao-seedance-2-5-260628`；账号 / 线路可用性由服务端
+  能力预检校验，不代表每条线路都已验通。目标超出产品范围时服务端返回 reason `CONTINUATION_MODEL_UNSUPPORTED`，
+  CLI 明确提示并停止；已有任务继续执行，已有请求的幂等重放可成功且不重复计费，存量 2.0 节点可读、不迁移。
 
 详细命令与成本规则见随包安装的 Skill，以及 `moliai help --json`。
 

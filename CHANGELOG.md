@@ -6,6 +6,58 @@
 
 （无）
 
+## [0.10.21] - 2026-12-04
+
+### 新增
+
+- `run` 真实提交成功后的 `data` 新增 `deduped`（与 `taskId` / `jobId` 同级），三态原样透传：
+  `true` = 服务端明确命中已有受理记录、本次未新建任务；`false` = 本次新受理；`null` = 服务端未提供有效布尔值，
+  不能据此断言新建或重放。CLI 不从本地作业记录、`taskId` 是否已存在或 job 复用反推；仅 `true` 时在 stderr
+  提示幂等命中（`--quiet` 不打印）。批量模式（`run --where` / `run --rerun-failed` / `group run` / `apply --run`）
+  的 `succeeded[]` 成员同样带该字段；批量顶层没有，失败成员不补，`--dry-run` / `--explain` 也没有。
+  服务端原本就返回 `true` / `false`，本次只是 CLI 输出透传，后端无需改动。
+
+### 变更
+
+- `derive video-continuation` 明确产品范围：续写**目标模型目前仅支持 Seedance 2.5**，源视频由哪个模型生成不受限。
+  `--model` 仍为必填的精确 `provider::modelId`，CLI 只校验格式并原样传给服务端，不做客户端白名单、不设默认模型、
+  不自动换线。写前能力预检（`GET /canvases/{canvasId}/video-continuation-capability`）在 `--dry-run` / `--explain`
+  与真实创建时都早于 `reference-media/prepare`、建节点、裁切上传与提交；未就绪时仍为 `MOLIAI_UNSUPPORTED`
+  （退出码 5）、零写入零扣费。
+- 服务端新增 reason `CONTINUATION_MODEL_UNSUPPORTED`（目标超出产品范围）：CLI 提示「目前仅支持 Seedance 2.5、
+  目标超出范围」并停止；其它 reason（能力登记 / profile / 路由缺失等）保留服务端详细诊断，未知码原样保留；
+  旧服务端未返回该码时，CLI 不按模型名自行判定不支持。
+- 范围冻结只针对**显式新建 / 新生成**：已有续写任务继续执行；已有请求的幂等重放可成功且不重复计费；
+  存量 Seedance 2.0 续写节点可正常读取，不做迁移。普通生成的 Seedance 2.0 / Mini / Fast 支持不受影响。
+- 服务端续写相关 400 响应改为可读中文：`VIDEO_CONTINUATION_CONFIG_MISMATCH` 与
+  `MODEL_UNSUPPORTED_FOR_CONTINUATION` 此前固定返回英文 `Invalid parameters`，现在给出具体原因说明。
+  错误码、HTTP 状态码与 trace 结构均不变，CLI 无需改代码；属服务端配套改动，需服务端部署后生效，
+  届时 CLI 错误输出里即可直接看到中文文案。
+- **发布门禁**：本次「续写目标范围 + 创建错误语义」变化属于发布前需评估 `gateway.cli.compat.min-version` 的变更
+  （旧 CLI 的帮助与客户端侧都没有目标范围信息，提交非 2.5 目标会被服务端拒绝；目标超出范围时创建端点
+  由 500 改为 400 `MODEL_UNSUPPORTED_FOR_CONTINUATION`，配置缺失仍为 500）。本版本尚未发布，
+  线上最低版本不提前调整。
+
+### 修复
+
+- 幂等重放且服务端显式返回 `nodeConfigSync: null` 时，不再误报 `NODE_CONFIG_SYNC_NOT_REPORTED`：
+  重放本就不写草稿，该 `null` 属预期结果。响应缺少该字段、`deduped` 为 `false` / `null` 的显式 `null`
+  仍按「未报告」告警；结构不合法仍按 `NODE_CONFIG_SYNC_INVALID` 处理，不能被 `deduped=true` 吞掉。
+- `derive video-continuation` 写前能力预检在 HTTP 200 但 `configurationStatus` 非 `ready`、以
+  `MOLIAI_UNSUPPORTED`（退出码 5）停止时，补回服务端 traceId：错误信封的 `traceId` 取服务端返回的值，
+  `traceIdSource` 为 `server`。此前该路径会丢失服务端 traceId，反馈问题时无法与服务端日志对齐。
+
+### 文档
+
+- 澄清 `--resolution` 缺省即为 `720p`（只接受 `480p` / `720p`），不是必须显式传入；续写目标是否在支持范围内
+  一律以服务端能力预检结果为准，旧服务端不返回 `MODEL_UNSUPPORTED_FOR_CONTINUATION` 时，不按模型名自行换模型。
+  涉及 `README.md` / `INSTALL-FOR-AGENTS.md` / `skills/moliai-cli-skill/SKILL.md` / `docs/test-delivery-guide.md`。
+
+> **发布与验收边界（本版本未发布）**：以上 `deduped` 三态、批量 `succeeded[]` 透传与重放 `nodeConfigSync=null`
+> 判定，以及续写目标范围变更，均只存在于当前待发布代码；线上 0.10.20 二进制与当前 test 环境旧后端都不含它们，
+> 不能据此宣称线上已修复。Seedance 2.5 续写的真实创建、计费、失败清理，以及范围冻结后的重放不重复计费，
+> 尚未完成端到端验证，文档和验收记录不得预先写成「已通过」。
+
 ## [0.10.20] - 2026-12-02
 
 ### 修复

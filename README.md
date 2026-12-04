@@ -19,10 +19,10 @@
 1. 判断我的系统（Windows / macOS / Linux）和架构
 2. 执行对应的一键安装命令：
    - macOS / Linux：
-     curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.20/install.sh | sh
+     curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.21/install.sh | sh
    - Windows PowerShell：
-     irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.20/install-boot.ps1 | iex
-3. 验证安装：moliai --version（应为 0.10.20）、moliai doctor（看 healthy 是否为 true）
+     irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.21/install-boot.ps1 | iex
+3. 验证安装：moliai --version（应为 0.10.21）、moliai doctor（看 healthy 是否为 true）
 4. 安装 Agent Skill：moliai setup --agent all，然后 moliai setup --check 确认
 5. 把登录命令原样给我，由我本人执行（不要向我要 API KEY，也不要把它写进任何文件或对话）：
    moliai login key --base-url https://dance.aidancevid.com/api
@@ -45,7 +45,7 @@
 | 情况 | 怎么做 |
 |---|---|
 | 有 AI 编程工具（Claude Code / Codex / DSH） | 复制上面那段话给它 |
-| 没有 AI 工具，用命令行 | `curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.20/install.sh \| sh`（Windows 用 `irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.20/install-boot.ps1 \| iex`） |
+| 没有 AI 工具，用命令行 | `curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.21/install.sh \| sh`（Windows 用 `irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.21/install-boot.ps1 \| iex`） |
 | 想自己控制 | 从 [Releases](https://github.com/Mr-cjf/moliai-cli/releases) 手动下载 |
 
 ---
@@ -63,13 +63,13 @@
 macOS / Linux：
 
 ```bash
-curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.20/install.sh | sh
+curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.21/install.sh | sh
 ```
 
 Windows PowerShell：
 
 ```powershell
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.20/install-boot.ps1 | iex
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.21/install-boot.ps1 | iex
 ```
 
 脚本会：识别平台 → 从 Releases 下载对应二进制 → 校验 SHA256 → 安装到 `~/.local/bin`（Windows 为 `%USERPROFILE%\bin`）→ 处理 PATH → 执行 `moliai --version` 验证。
@@ -80,20 +80,20 @@ irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.20/install-boot
 > **Windows PowerShell 中文乱码**：如遇中文输出乱码，先执行
 > `[Console]::OutputEncoding = [Text.Encoding]::UTF8`（只影响当前会话，无需改任何代码或配置）。
 
-可用环境变量覆盖：`MOLIAI_VERSION`（默认 `v0.10.20`）、`MOLIAI_INSTALL_DIR`。
+可用环境变量覆盖：`MOLIAI_VERSION`（默认 `v0.10.21`）、`MOLIAI_INSTALL_DIR`。
 
 不想直接管道执行，可以先下载审查：
 
 ```bash
 # macOS / Linux
-curl -fsSLO https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.20/install.sh
+curl -fsSLO https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.21/install.sh
 less install.sh        # 看完再执行
 sh install.sh
 ```
 
 ```powershell
 # Windows
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.20/install.ps1 -OutFile install.ps1
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.21/install.ps1 -OutFile install.ps1
 notepad install.ps1    # 看完再执行
 .\install.ps1
 ```
@@ -148,10 +148,10 @@ moliai --version
 
 ```bash
 # macOS / Linux
-curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.20/install.sh | sh
+curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.21/install.sh | sh
 
 # Windows PowerShell（必须用 install-boot.ps1，不要 install.ps1 | iex）
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.20/install-boot.ps1 | iex
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.21/install-boot.ps1 | iex
 ```
 
 包名是 `@moliai/cli`，安装后命令名是 `moliai`；等它将来真正发布到 npm 后，这条路线才需要 Node.js ≥ 20。
@@ -1536,8 +1536,10 @@ CLI 用一个 500ms 间隔的查询闸门把它们压到 2 次/秒（网关查�
 `moliai jobs --active`）分轮跟进。
 
 **成员级 `nodeConfigSync`**：`succeeded[]` / `failed[]` 成员带与单节点 `run` 同结构的 `nodeConfigSync`
-（受理后草稿保存结果）；非 `synced` 状态、服务端未报告（`NODE_CONFIG_SYNC_NOT_REPORTED`）或回执不合法
+（受理后草稿保存结果）；`succeeded[]` 成员还带 `deduped`（三态，见「幂等标记」），`failed[]` 不补。
+非 `synced` 状态、服务端未报告（`NODE_CONFIG_SYNC_NOT_REPORTED`）或回执不合法
 （`NODE_CONFIG_SYNC_INVALID`）都会汇总到该批 `warnings`，不影响整组继续执行，也不要因此重发成员提交。
+注意重放时 `nodeConfigSync=null` + `deduped=true` 属预期、不产生 warning。
 
 **一有问题就整组不提交**：任一节点的模型/提示词/参数构建失败时，`--execute` 会以 `MOLIAI_ARG_INVALID`
 拒绝，并在 `details.blockers` 里**列出全部问题节点**（不是只看第一个），`data.nodes[].warnings`
@@ -1748,7 +1750,7 @@ moliai apply -f plan.json --run --continue-on-error    # 某节点失败后继�
   "run": {
     "order": ["产品图", "文案", "镜头-01"],
     "nodes": [{ "name": "产品图", "nodeId": "...", "nodeType": "image", "estimatedCost": 0.5, "contextNodeIds": [] }],
-    "succeeded": [{ "nodeId": "...", "taskId": "...", "jobId": "...", "status": "completed", "mediaUrl": "..." }],
+    "succeeded": [{ "nodeId": "...", "taskId": "...", "jobId": "...", "deduped": false, "status": "completed", "mediaUrl": "..." }],
     "failed": [],
     "skipped": [{ "nodeId": "...", "name": "文案", "reason": "direct-text", "reasonDetail": "..." }],
     "blockers": [],
@@ -1764,6 +1766,9 @@ moliai apply -f plan.json --run --continue-on-error    # 某节点失败后继�
 
 `--run` 失败时：`run.failed` 照实回显、退出码非 0（`--continue-on-error` 时全部跑完再返回）；
 fail-fast 中断也会保留已完成/已失败清单。
+
+`run.succeeded[]` 成员还带 `deduped`（`true` / `false` / `null` 三态，含义见「幂等标记：deduped」）与
+`nodeConfigSync`；批量顶层没有 `deduped`，`failed[]` 成员不补。
 
 #### `--prune`：删除同组内计划外节点（⚠️ 破坏性，24h 可恢复）
 
@@ -2618,6 +2623,24 @@ moliai run 26849bd1-... --model qwen-image::qwen-image-2.1 \
 **批量模式**：`run --where ... --explain` 在每个 `nodes[]` 里附加同名 `explain`（批量预览不调 prepare，
 `parameterSources` 只反映 CLI 构造的请求体）。
 
+#### 幂等标记：`deduped`（`run` 输出新增）
+
+`run` 真实提交成功后的 `data` 新增 `deduped`（与 `taskId` / `jobId` 同级），三态**原样透传**：
+
+| 值 | 含义 |
+|---|---|
+| `true` | 服务端明确命中已有受理记录：本次未新建任务、未重复扣费 |
+| `false` | 服务端明确本次为新受理 |
+| `null` | 服务端未提供有效布尔值：**不能据此断言本次新建或重放**（CLI 不从本地作业记录、`taskId` 是否已存在、是否复用 job 反推） |
+
+- 只有 `true` 会在 stderr 打一行「幂等命中：该 clientRequestId 已有受理记录，本次未新建任务」（`--quiet` 不打印）；
+  `false` / `null` 不打印。
+- 它只是受理标记：不改变任务状态、等待、产物下载与退出码。
+- 批量模式（`run --where` / `run --rerun-failed` / `group run` / `apply --run`）的 `succeeded[]` 成员带同名 `deduped`；
+  批量顶层没有该字段，`failed[]` 成员不补。`--dry-run` / `--explain` 不提交，也没有该字段。
+- 该字段来自本次改动的新版 CLI：本次发布之前的线上版本（及更早）输出里没有 `deduped`，看到缺失属版本差异，
+  不是服务端未返回；也不要据此判断新旧后端。
+
 #### 受理后草稿：`nodeConfigSync`（`run` 响应新增）
 
 `run` 对**已有普通 `image` / `video` 节点**成功新受理一次生成后，会尝试保存本次请求里的用户 `prompt`、
@@ -2628,17 +2651,23 @@ moliai run 26849bd1-... --model qwen-image::qwen-image-2.1 \
 ```
 
 `status` 四种取值：`synced`（已保存）/ `conflict`（并发编辑冲突，**保留用户新值**，本次不覆盖）/
-`failed`（明确保存失败）/ `unknown`（回执无法判定）。除 `synced` 外都会在 `warnings` 给出对应说明。
+`failed`（明确保存失败）/ `unknown`（回执无法判定）。`status` 非 `synced` 时都会在 `warnings` 给出对应说明
+（幂等重放的 `nodeConfigSync=null` 不在此列，见下）。
 
 - 只有**本次新受理**才尝试回写：`--dry-run` / `--explain`、按幂等键重放、派生命令、新建骨架都不改草稿；
   任务完成回调也不再无条件覆盖草稿。
-- 服务端缺该字段时 `nodeConfigSync=null` + `NODE_CONFIG_SYNC_NOT_REPORTED` warning：表示**未报告、未保证保存**，
-  但任务已受理，继续按原流程等待，不要因此重发。
+- `nodeConfigSync=null` 分三种情况，不能一律当同步失败：
+  - 响应**缺少**该键：`NODE_CONFIG_SYNC_NOT_REPORTED` warning（文案「响应中缺少 nodeConfigSync 字段」），
+    表示**未报告、未保证保存**，但任务已受理，继续按原流程等待，不要因此重发；
+  - 显式 `null` 且 `deduped=true`：幂等重放本就不写草稿，属**预期**，字段保持 `null`、**不告警**——不要据此判断配置失败；
+  - 显式 `null` 且 `deduped` 为 `false` / `null`：`NODE_CONFIG_SYNC_NOT_REPORTED` warning（文案「未提供同步结果」），
+    同样表示未报告、未保证保存，任务照常等待。
 - 回执结构不合法时按 `unknown` + `NODE_CONFIG_SYNC_INVALID` warning 处理，不当作成功。
 - `conflict` / `failed` / `unknown` 都不影响任务本身：真实 `taskId` / `jobId` 照常输出，等待与产物下载照常；
   **不要重发收费的 POST、不要取消退款、不要改本地 jobs 文件格式**。冲突需要人工决定是否覆盖。
-- 批量模式（`run --where` / `run --rerun-failed` / `group run`）的每个 `succeeded[]` 成员同样带 `nodeConfigSync`，
-  对应 warning 汇总到该批 `warnings`；失败成员保留真实 `taskId` / `jobId`（仅本次已受理时）。
+- 批量模式（`run --where` / `run --rerun-failed` / `group run`）的每个 `succeeded[]` 成员同样带 `nodeConfigSync`
+  与 `deduped`（见上节「幂等标记」），对应 warning 汇总到该批 `warnings`；
+  失败成员保留真实 `taskId` / `jobId`（仅本次已受理时），但不补 `deduped`。
 
 > 该字段需要包含草稿同步改动的新版 CLI，并要求所连后端已部署对应路由；旧版 CLI 的输出中没有该字段。
 
@@ -2699,8 +2728,9 @@ moliai run --where 'name~测试' --execute \
 **输出结构**：
 
 - 预览：`{ mode:"preview", where, matched, matchedBeforeLimit, nodes[{nodeId,name,nodeType,status,estimatedCost,willSubmit,skipReason,attemptsUsed}], totalEstimatedCost, maxCost, withinBudget, estimatedSubmitMinutes, blockers, skipped }`
-- 执行：`{ mode:"execute", where, succeeded[{nodeId,taskId,jobId,status,mediaUrl,nodeConfigSync}], failed[...], skipped, totalEstimatedCost, elapsedSeconds }`
-  （`failed[]` 成员保留真实 `taskId` / `jobId`（仅本次已受理时）与结构校验后的 `nodeConfigSync`；草稿相关 warning 并入该批 `warnings`）
+- 执行：`{ mode:"execute", where, succeeded[{nodeId,taskId,jobId,deduped,status,mediaUrl,nodeConfigSync}], failed[...], skipped, totalEstimatedCost, elapsedSeconds }`
+  （成员 `deduped` 为 `true` / `false` / `null` 三态，含义见上文「幂等标记：deduped」；批量顶层没有 `deduped`。
+  `failed[]` 成员保留真实 `taskId` / `jobId`（仅本次已受理时）与结构校验后的 `nodeConfigSync`，不补 `deduped`；草稿相关 warning 并入该批 `warnings`）
 - `totalEstimatedCost` 口径与 `group run` 相同：只统计本次要执行的节点；**有节点无法预估且并非全部无法预估**时给出可预估部分的和并告警，**全部无法预估**时记为 `null`（不把 `null` 当 0），配合 `--max-cost` 会整批拒绝
 
 **`--rerun-failed` 的 `--max-attempts` 怎么判断已重跑次数**：读本地作业记录，
@@ -2769,7 +2799,7 @@ moliai extract <text节点id> --kind scene --no-apply
 |---|---|---|
 | `derive list` | 列出全部派生场景与 CLI 支持状态（13 项） | `moliai derive list` |
 | `derive depth-capture` | 从 video / 超分视频 / 深度捕捉节点创建 `depth_capture` 节点 | `moliai derive depth-capture <video节点> --dry-run` |
-| `derive video-continuation` | 从 video 节点创建视频续写占位节点（`mediaUrl` 为空）；`--run` 时本地裁切源视频并上传片段走 `frontend_clip` 续写。`--prompt` 描述下一段剧情/动作，**可省略**（省略时提交空串，模型自行接续）。`--dry-run` / `--explain` / 真实创建写前都会先查续写能力预检；配置 `unavailable` 时直接 `MOLIAI_UNSUPPORTED`（退出码 5）停止 | `moliai derive video-continuation <video节点> --model <k> --from 0 --to 4 --prompt "继续推向窗外" --dry-run` |
+| `derive video-continuation` | 从 video 节点创建视频续写占位节点（`mediaUrl` 为空）；**续写目标模型目前仅支持 Seedance 2.5**（源视频由哪个模型生成不限），`--model` 必填精确 `provider::modelId`。`--run` 时本地裁切源视频并上传片段走 `frontend_clip` 续写。`--prompt` 描述下一段剧情/动作，**可省略**（省略时提交空串，模型自行接续）。`--dry-run` / `--explain` / 真实创建写前都会先查续写能力预检；未就绪或目标超出产品范围时直接 `MOLIAI_UNSUPPORTED`（退出码 5）停止 | `moliai derive video-continuation <video节点> --model <k> --from 0 --to 4 --prompt "继续推向窗外" --dry-run` |
 | `derive panorama` | 从图片节点派生 720° 全景图节点（`taskType=panorama_image`） | `moliai derive panorama <image节点> --model tencent::gpt-image-2` |
 | `derive three-view` | 从图片节点派生角色三视图节点（`layoutPreset=画面版式:三视图`） | `moliai derive three-view <image节点>` |
 | `derive nine-grid` | 从图片节点派生多机位九宫格节点（`anglePreset=机位视角:九宫格`） | `moliai derive nine-grid <image节点>` |
@@ -2789,7 +2819,12 @@ moliai extract <text节点id> --kind scene --no-apply
 moliai derive depth-capture <video节点> --resolution 480p --dry-run
 moliai derive depth-capture <video节点> --resolution 480p
 
-# 视频续写：--from/--to 用秒（支持小数），内部转毫秒；也可用 --from-ms/--to-ms
+# 视频续写：目标模型目前仅支持 Seedance 2.5（源视频由哪个模型生成不限）
+# 当前已登记的 2.5 线路 key（同一家族可有多条供应商线路，不代表全部；是否可用由服务端按账号校验）：
+#   wetoken::doubao-seedance-2-5-260628-wetoken7
+#   wetoken::bytedance-seedance-2-5-260628
+#   tokenproto::doubao-seedance-2-5-260628
+# --from/--to 用秒（支持小数），内部转毫秒；也可用 --from-ms/--to-ms
 moliai derive video-continuation <video节点> \
   --model wetoken::bytedance-seedance-2-5-260628 --from 0 --to 4 --dry-run
 # --prompt 描述下一段剧情/动作/情绪；可省略，省略时提交空串（模型自行接续）
@@ -2801,11 +2836,11 @@ moliai derive video-continuation <video节点> \
 # --run 走 frontend_clip：本地裁切 [--from,--to) → 上传片段 → 提交续写生成
 # --duration 是「续写输出秒数」（4–30 整数，= 计费秒数），不是选段长度
 moliai derive video-continuation <video节点> \
-  --model wetoken::bytedance-seedance-2-0-260128 \
+  --model wetoken::bytedance-seedance-2-5-260628 \
   --from 0 --to 4 --duration 5 --resolution 720p --prompt "继续推向窗外" --run --max-cost 100
 # 想检查裁切结果/更快？--keep-clip 保留 mp4；--fast 用 -c copy（不重编码，端点会吸附包边界）
 moliai derive video-continuation <video节点> \
-  --model wetoken::bytedance-seedance-2-0-260128 \
+  --model tokenproto::doubao-seedance-2-5-260628 \
   --from 0 --to 4 --duration 4 --keep-clip ./clip.mp4 --dry-run
 ```
 
@@ -2823,12 +2858,21 @@ moliai derive video-continuation <video节点> \
   `GET /canvases/{canvasId}/video-continuation-capability?model=<modelKey>`。
   - `configurationStatus=ready` 只表示**系统配置就绪**（能力已登记、路由分组已配置），**不是供应商实测或上游保证**，
     也不代表本机 ffmpeg / 网络 / 鉴权就绪。
+  - **产品范围**：续写**目标模型目前仅支持 Seedance 2.5**，源视频由哪个模型生成不限。`--model` 仍必填精确
+    `provider::modelId`，CLI 只校验格式并原样传给服务端——没有客户端白名单、不设默认模型、不自动换线，
+    线路与账号是否可用由服务端判定。
   - `unavailable` 时以 `MOLIAI_UNSUPPORTED`（退出码 5）明确停止，`reasons` 列出缺什么，**零写入、零扣费**；
-    这不等于厂商或模型不支持，不要求换模型，也不是报错文案笔误。
+    这不等于厂商或模型本身不支持：`CONTINUATION_MODEL_UNSUPPORTED` 时要换的是**目标模型**（改用 2.5 线路），
+    其它 reason 属服务端配置诊断、等后端补齐，都不是报错文案笔误。
+  - 服务端 reason 为 `CONTINUATION_MODEL_UNSUPPORTED` 表示**目标超出产品范围**（目前仅支持 2.5），
+    CLI 显示「目前仅支持 Seedance 2.5、目标超出范围」并停止；能力登记 / profile / 续写路由缺失等其它 reason
+    仍保留服务端详细诊断，未知 reason 码原样保留、不丢。旧服务端未返回该码时，CLI 不会按模型名自行判定不支持。
   - `/billing/estimate` 报价成功（只查定价）**不等于可执行**；预算闸门与能力预检是两道独立检查。
   - 查询模型服务端会回显并 trim；CLI 只把 `--model` 原样传入，不做额外归一化。
   - 预检 404 只追加「核对前后端版本」提示，不降级放行。
   - 该预检需要包含续写能力路由的新版 CLI，并要求所连后端已部署对应路由；旧版 CLI 不做此预检。
+  - 范围冻结只针对**显式新建 / 新生成**：已有续写任务继续执行；已有请求的幂等重放可成功且不重复计费；
+    存量 Seedance 2.0 续写节点可正常读取，不做迁移。
 - 视频续写源节点必须是 `video` 且有 `mediaUrl`、有 `duration`；**源全长与选段都要落在 4–30 秒**，
   选段满足 `0 <= start < end <= 源时长`。`sourceDurationMs` 由节点 `duration`（秒）×1000 得到。
 - 能力预检通过后、创建前 CLI 会先调 `reference-media/prepare` 取 `sourceExpectations`（后端写事务强制要求，
@@ -3226,7 +3270,8 @@ moliai run "主图" --max-cost 2 \
 - **`estimatedCost: null` 不代表免费**，只代表当前算不出来（原因写在 `warnings` 里）。拿不到成本时要主动告知使用者
 - **视频成本 ≈ 单价 × 时长**，而且 `480p` 与 `720p` 的单价通常相差一倍。改动 `duration` 或 `resolution` 之后必须重跑 `--dry-run`
 - 计费预估失败**不会阻断提交**，只写 warning——所以提交前要主动读 `warnings`（**例外**：传了 `--max-cost` 时，无法预估会直接拒绝，因为无法校验上限）
-- 同一个 `--client-request-id` 重复提交会命中服务端幂等，不会重复扣费
+- 同一个 `--client-request-id` 重复提交会命中服务端幂等（输出 `data.deduped=true` 才是服务端明确命中；
+  `null` 表示响应未声明，不能据此断言新建或重放），不会重复扣费
 
 ### 成本上限：`--max-cost` / `MOLIAI_MAX_COST`
 
@@ -3594,23 +3639,33 @@ Remove-Item Env:MOLIAI_JSON_NO_ESCAPE
 - **怎么办**：只读查询可以加 `--retry`（如 `moliai task list --retry 2`，指数退避 1/2/4/8/16 秒，上限 5）。
   **写命令（提交 / 取消 / 删除）永不重试**，并发跑多个 `group run` 或跑 30+ 节点的大组时撞上限流，只能等一会再跑。
 
-### 10. 视频续写的模型能力配置未就绪
+### 10. 视频续写的目标模型不在产品范围（目前仅支持 Seedance 2.5）
 
 - **现象**：`moliai derive video-continuation <video> --model <k> --from 0 --to 4 --run`
-  在写前预检阶段返回 `MOLIAI_UNSUPPORTED`（退出码 5），`reasons` 指出当前模型的续写配置不可用：
-  节点没建成、生成任务没提交、魔力值没扣。`--dry-run` / `--explain` 也会做同一预检。
-- **原因**：预检返回 `configurationStatus="unavailable"`——该 `provider::modelId` 尚缺完整的 reference profile
-  或续写路由配置。**这不等于「供应商不支持视频参考 / 编辑 / 延长」**，也不等于 CLI 判定该模型不可用，
-  它是系统侧配置状态。
-- **公开资料能说明什么、不能说明什么**：Ark 原厂 Seedance 2.0 Mini 宣称支持视频参考 / 编辑 / 延长；
-  但具体到 `wetoken::doubao-seedance-2-0-mini-260615` 线路没有可核对的参数表，另一条 bytedance Mini
-  线路的参数表只列了 text / image_url。含视频输入的定价条目**不能**当作支持证据。因此「已接通」与
-  「上游确定不支持」两种结论都不能下，需要供应商确认并按线路实测。
+  在写前预检阶段返回 `MOLIAI_UNSUPPORTED`（退出码 5），`reasons` 含 `CONTINUATION_MODEL_UNSUPPORTED`，
+  文案指出「视频续写目前仅支持 Seedance 2.5，当前目标模型不在产品范围」。节点没建成、片段没上传、
+  生成任务没提交、魔力值没扣；`--dry-run` / `--explain` 也会做同一预检。
+- **原因**：这是**产品范围**判定，不是该 `provider::modelId` 缺 reference profile 或续写路由配置，
+  也不是供应商不支持或账号权限问题。续写的**目标模型目前仅支持 Seedance 2.5**；源视频由哪个模型生成不受限制。
+- **可用 key**：当前已登记的 2.5 线路 key 有 3 条（同一家族可有多条供应商线路，不代表供应商只有这几条线路）：
+  `wetoken::doubao-seedance-2-5-260628-wetoken7`、`wetoken::bytedance-seedance-2-5-260628`、
+  `tokenproto::doubao-seedance-2-5-260628`。账号 / 线路是否可用由服务端能力预检校验，文档不承诺每条线路
+  都已在真实账号下验通。
+- **`--model` 行为**：仍必填精确 `provider::modelId`，CLI 只校验格式并原样传给服务端；没有客户端白名单、
+  默认模型或自动换线，也不会按模型名推断能力。
+- **其它 reason 与旧服务端**：能力未登记、profile / 续写路由缺失等 reason 仍按服务端详细诊断展示；
+  未知 reason 码原样保留。旧服务端未返回 `CONTINUATION_MODEL_UNSUPPORTED` 时，CLI 不会自行按模型名
+  判定「不支持」，只按返回的 reason 展示。
+- **已存在的数据**：显式新建 / 新生成冻结在 2.5，但已有续写任务继续执行；已有请求的幂等重放可成功
+  且不重复计费；存量 Seedance 2.0 续写节点可正常读取，不做迁移。
 - **计费口径**：续写按**输出秒数**（`extensionDurationSeconds`）计费，选段只做合法性校验、不参与计费；
-  计费档恒为 `reference` 档，故必须显式给 `--resolution`（720p / 480p）。实测 720p reference 档
-  16 魔力值/秒（`--duration 4` → 64，`--duration 5` → 80）。**报价成功只说明定价存在，不保证创建能通过。**
-- **怎么办**：先用 `--dry-run` 看 `reasons` / `routeGroupId` 确认缺什么；等后端补齐完整 profile 与续写路由配置、
-  并完成该线路实测后再 `--run`。不要换一个「看起来支持视频」的模型硬试，也不要把原厂的数字当成该线路的能力值。
+  计费档恒为 `reference` 档；`--resolution` 默认 `720p`，可显式指定 `480p` / `720p`；提交体必须带 `resolution`
+  （由 CLI 按解析后的值传入）。实测 720p reference 档 16 魔力值/秒（`--duration 4` → 64，`--duration 5` → 80）。
+  **报价成功只说明定价存在，不保证创建能通过。**
+- **怎么办**：换成上面 2.5 的 key 重新 `--dry-run`，用 `reasons` / `routeGroupId` 确认是否还有配置问题。
+  不要用 Seedance 2.0 / Mini / Fast 的 key 当续写目标硬试——它们不在当前产品范围内，不要把这些 key 当作可配置候选，
+  也不要用原厂公开能力说明替代线路能力结论。本次发布之前的线上版本不含该范围提示，遇到的是旧 CLI / 旧后端的配置诊断，
+  以实际安装版本为准。
 
 ### 11. 其他已知缺口
 

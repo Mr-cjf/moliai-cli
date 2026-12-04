@@ -2,7 +2,7 @@
 name: moliai-cli-skill
 description: 通过 moliai CLI 调用 MoliAi 能力：命令速查、成本安全规则（run 前必须先 --dry-run 看 estimatedCost）、写操作预演前后对照（--dry-run --diff）、参数校验与 400 可选值处理、破坏性操作确认、批量任务汇总通知、长任务轮询与错误信封解析。
 metadata:
-  version: "0.10.20"
+  version: "0.10.21"
 ---
 
 # MoliAi CLI Skill
@@ -120,7 +120,7 @@ metadata:
 | 整组批量执行 | `moliai group run "<组名>"`（预览）→ `moliai group run "<组名>" --execute`（真跑） |
 | 派生场景清单 | `moliai derive list` |
 | 深度动作捕捉（建节点，零扣费） | `moliai derive depth-capture <video节点> --resolution 480p --dry-run` |
-| 视频续写（建占位节点，零扣费） | `moliai derive video-continuation <video节点> --model <k> --from 0 --to 4 --prompt "继续推向窗外" --dry-run`（`--prompt` 可省略＝提交空串，模型自行接续；写前查续写能力预检，`unavailable` → `MOLIAI_UNSUPPORTED`） |
+| 视频续写（建占位节点，零扣费） | `moliai derive video-continuation <video节点> --model <k> --from 0 --to 4 --prompt "继续推向窗外" --dry-run`（**目标模型目前仅支持 Seedance 2.5**，源视频模型不限；`--prompt` 可省略＝提交空串，模型自行接续；写前查续写能力预检，未就绪或目标超出范围 → `MOLIAI_UNSUPPORTED`） |
 | 视频续写生成（本地裁切+上传，扣费，需本机 ffmpeg） | `moliai derive video-continuation <video节点> --model <k> --from 0 --to 4 --duration 5 --resolution 720p --prompt "继续推向窗外" --run --max-cost <n>`（`--duration` 是输出秒数=计费秒数，与选段长度无关；预检不过则零写入零扣费） |
 | 预设图派生（零扣费建节点+连线） | `moliai derive panorama <image节点> --model tencent::gpt-image-2` / `moliai derive three-view <image节点>` / `moliai derive nine-grid <image节点>` / `moliai derive portrait-texture <image节点>` |
 | 超分（零扣费建节点+连线） | 图片：`moliai derive super-resolution <image节点> --size 1080p --dry-run --run`；视频：`moliai derive super-resolution <video节点> --resolution 1080P --dry-run --run`（视频按秒计费，只报价不跑） |
@@ -157,7 +157,8 @@ metadata:
    补上的是**计价与提交口径**，不是「免费」，也不是「CLI 决定了最终生成时长」——要别的时长就显式 `--set duration=<秒>`；
    契约没声明默认值时同样直接报 `MOLIAI_ARG_INVALID`，既不编值也不给出偏低报价。
 4. **用户未明确要求时不真实提交**。默认只执行 `--dry-run`，把模型、参数、成本呈现给用户，等确认后再提交。
-5. 重复提交用同一 `--client-request-id` 走后端幂等（`deduped=true`），不会重复扣费。
+5. 重复提交用同一 `--client-request-id` 走后端幂等。真实提交的 `data.deduped` 三态（需包含本次修复的新版 CLI；本次发布之前的线上版本尚不含该输出）：`true` = 服务端明确命中已有受理记录
+   （未重复扣费）；`false` = 本次新受理；`null` = 服务端未提供有效标记，**不能**据此断言新建或重放。
 6. **成本上限**：`--max-cost <n>`（或环境变量 `MOLIAI_MAX_COST`，参数优先）在**提交前**校验预估消耗；
    超限或**无法预估**都会以 `MOLIAI_BUDGET_EXCEEDED`（退出码 5）拒绝且不提交。`--max-cost 0` 是合法值。
    它是预估口径，**不保证实扣不超**；用户给了预算时优先带上它。
@@ -329,7 +330,8 @@ CLI 报 `MOLIAI_CONFLICT`（退出码 9），**不自动重发**。CLI 只做一
    （`video-continuation-capability`，按 `--model` 查询）。`configurationStatus=ready` 只表示**系统配置就绪**
    （能力已登记、路由分组已配置），**不是供应商实测**，也不代表上游保证或本机 ffmpeg / 网络 / 鉴权就绪；
    `unavailable` 时直接 `MOLIAI_UNSUPPORTED`（退出码 5），`reasons` 说明缺什么，**零写入、零扣费**——
-   这不等于厂商或模型不支持，不要换模型硬试；报价（只查定价）成功也不等于可执行。查询模型由服务端回显并 trim，
+   这不等于厂商或模型本身不支持：命中 `CONTINUATION_MODEL_UNSUPPORTED` 时按范围改用 2.5 的 key，其它 reason 属
+   配置诊断、不要拿别的模型硬试；报价（只查定价）成功也不等于可执行。查询模型由服务端回显并 trim，
    CLI 按 `--model` 原值传入，不做额外归一化。预检 404 只追加版本核对提示，不降级放行。
 7. 视频续写能力预检通过后、创建前 CLI 会先 `reference-media/prepare` 取 `sourceExpectations`（后端强制要求），
    这一步会登记素材元数据；`--dry-run` 不调它。
@@ -344,6 +346,15 @@ CLI 报 `MOLIAI_CONFLICT`（退出码 9），**不自动重发**。CLI 只做一
    - 裁切默认**重编码**（精确到帧）；`--fast` 用 `-c copy`（快、不重编码，但端点吸附包/关键帧边界，
      实测 4.000 秒 → 4.1 秒，偏差随源 GOP 增大）；`--keep-clip <path>` 可保留片段检查；
    - 临时文件用完自动删除。
+9. **续写目标模型范围（产品限制）**：目标模型目前**仅支持 Seedance 2.5**，源视频由哪个模型生成不限。
+   `--model` 仍必填精确 `provider::modelId`，`--dry-run` / `--explain` / 真实创建都会先查续写能力；CLI 只校验
+   `provider::modelId` 格式并原样传给服务端，不做客户端白名单、不设默认模型、不自动换线。
+   当前已登记的 2.5 key 示例：`wetoken::doubao-seedance-2-5-260628-wetoken7`、
+   `wetoken::bytedance-seedance-2-5-260628`、`tokenproto::doubao-seedance-2-5-260628`；账号 / 线路可用性由
+   服务端预检校验，不代表每条线路都已验通。服务端 reason `CONTINUATION_MODEL_UNSUPPORTED` 表示目标超出产品范围，
+   CLI 以 `MOLIAI_UNSUPPORTED`（退出码 5）提示并停止；其它 reason（能力登记 / profile / 路由缺失）保留详细诊断，未知码不丢；旧服务端未返回
+   该码时，不按模型名自行判定不支持。显式新建 / 新生成冻结在 2.5，但已有任务继续执行，已有请求的幂等重放
+   可成功且不重复计费，存量 Seedance 2.0 续写节点可读、不迁移。
 
 ## 节点写入（`node create` / `node update`）
 
@@ -812,10 +823,13 @@ moliai apply -f plan.json --prune --yes           # 搭建 + 清理（删除，2
    `--name` 省略（或 `null`）才由后端生成「源名 + `- 副本`」；显式空白名 CLI 本地就拒（`MOLIAI_ARG_INVALID`），
    别用空白代替省略。
 8. **`run` 受理成功不等于草稿已保存**：响应 `nodeConfigSync` 只有 `status="synced"` 才算保存成功；
-   `conflict` 表示画布在你提交期间被改过，**用户的新值保留**、本次草稿没写入；`failed` / `unknown` 或字段缺失
-   （`nodeConfigSync=null` + `NODE_CONFIG_SYNC_NOT_REPORTED`）都**不影响已受理的任务**——继续正常 `wait` / 查结果，
-   不要重发 `run`（会重复扣费），也不要取消退款。只有用户关心「下次打开节点是否还带这次的 prompt / 模型 / 参数」时
-   才需要提示他手动核对。`run --where` / `group run` 的成员各自带该字段，汇总 warnings 不妨碍整组其余成员。
+   `conflict` 表示画布在你提交期间被改过，**用户的新值保留**、本次草稿没写入；`failed` / `unknown` 都**不影响已受理的任务**。
+   `nodeConfigSync=null` 要结合 `data.deduped` 判断，不能一律当配置失败：`deduped=true` 且显式 `null` 是幂等重放不写草稿的
+   **预期**（无 warning）；响应缺该字段、或 `deduped` 为 `false`/`null` 且显式 `null`，才报 `NODE_CONFIG_SYNC_NOT_REPORTED`
+   （未报告、未保证保存，同样不影响任务）；回执结构不合法仍按 `unknown` + `NODE_CONFIG_SYNC_INVALID` 处理。
+   继续正常 `wait` / 查结果，**不要重发 `run`（会重复扣费）**，也不要取消退款；出现未知或告警时先 `moliai task get` /
+   `moliai jobs show` 核对，确认前不重发收费 POST。只有用户关心「下次打开节点是否还带这次的 prompt / 模型 / 参数」时
+   才需要提示他手动核对。`run --where` / `group run` 的 `succeeded[]` 成员各自带 `nodeConfigSync` 与 `deduped`，`failed[]` 不补 `deduped`，汇总 warnings 不妨碍整组其余成员。
 9. **分享有两个反直觉点**：`canvas share show` 的 `isOwner=true` 只说明你是项目 owner，**不代表分享开着**
    （关闭后 owner 自己仍可访问）；`enable` 新建链接**不会撤销旧链接**，旧链接继续有效到各自 `expiresAt`，
    `expiresAt` 是最近创建且仍有效的那条链接的截止（按 `createdAt DESC` / `id DESC`），不是全项目截止；`activeLinkCount` 是当前有效链接数量。验证码只在 `enable` 的写回执里出现一次，CLI 不保存，

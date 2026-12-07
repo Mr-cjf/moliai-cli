@@ -2,7 +2,7 @@
 name: moliai-cli-skill
 description: 通过 moliai CLI 调用 MoliAi 能力：命令速查、成本安全规则（run 前必须先 --dry-run 看 estimatedCost）、写操作预演前后对照（--dry-run --diff）、参数校验与 400 可选值处理、破坏性操作确认、批量任务汇总通知、长任务轮询与错误信封解析。
 metadata:
-  version: "0.10.24"
+  version: "0.10.25"
 ---
 
 # MoliAi CLI Skill
@@ -487,9 +487,11 @@ CLI 报 `MOLIAI_CONFLICT`（退出码 9），**不自动重发**。CLI 只做一
    409 直接失败不重试。
 4. `--name` / `--description` / `--client-request-id` **只对 asset-exports（链路 A）有效**，`--name` 还只能单节点；
    批次含 quick-add 节点时给这些参数会 `MOLIAI_ARG_INVALID`。混批请拆成两次命令。
-5. **部分成功不是成功**：输出 `{ requested, succeeded, failed, notAttempted, groups[] }`，`failed` = 发过写请求但失败，
-   `notAttempted` = 能力探测判定不可导出（如 `MEDIA_NOT_READY`）。**有失败组时退出码是 6（`MOLIAI_TASK_FAILED`）**，
-   但 `ok: true`、结果仍完整输出——汇报时按 `failed` / `groups[].error` 说，不要说「全部成功」。
+5. **部分成功不是成功**：输出 `{ requested, succeeded, failed, notAttempted, allGroupsSucceeded, groups[] }`，`failed` = 发过写请求但失败，
+   `notAttempted` = 能力探测判定不可导出（如 `MEDIA_NOT_READY`）。`allGroupsSucceeded` 仅当
+   `failed === 0 && notAttempted === 0 && succeeded > 0` 为 `true`（有节点「未尝试」也是 `false`），
+   是判断「是否全部成功」的唯一机器可读字段（`--fields` 过滤时别漏掉它）。**有失败组时退出码是 6（`MOLIAI_TASK_FAILED`）**，
+   但 `ok: true`、结果仍完整输出——汇报时按 `allGroupsSucceeded` / `failed` / `groups[].error` 说，不要说「全部成功」。
 6. **旧链路（quick-add）没有幂等键**：同一命令重复执行会**重复创建资产**。不要重试；要补做先 `moliai node list` 核对。
 7. 不支持的类型是**整批拒绝**（`MOLIAI_UNSUPPORTED`，列出 `[{nodeId,nodeType,reason}]`，零写请求），
    不是「跳过这个、继续其它」。去掉这些节点再执行。

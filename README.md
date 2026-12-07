@@ -19,10 +19,10 @@
 1. 判断我的系统（Windows / macOS / Linux）和架构
 2. 执行对应的一键安装命令：
    - macOS / Linux：
-     curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.22/install.sh | sh
+     curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.23/install.sh | sh
    - Windows PowerShell：
-     irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.22/install-boot.ps1 | iex
-3. 验证安装：moliai --version（应为 0.10.22）、moliai doctor（看 healthy 是否为 true）
+     irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.23/install-boot.ps1 | iex
+3. 验证安装：moliai --version（应为 0.10.23）、moliai doctor（看 healthy 是否为 true）
 4. 安装 Agent Skill：moliai setup --agent all，然后 moliai setup --check 确认
 5. 把登录命令原样给我，由我本人执行（不要向我要 API KEY，也不要把它写进任何文件或对话）：
    moliai login key --base-url https://dance.aidancevid.com/api
@@ -45,7 +45,7 @@
 | 情况 | 怎么做 |
 |---|---|
 | 有 AI 编程工具（Claude Code / Codex / DSH） | 复制上面那段话给它 |
-| 没有 AI 工具，用命令行 | `curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.22/install.sh \| sh`（Windows 用 `irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.22/install-boot.ps1 \| iex`） |
+| 没有 AI 工具，用命令行 | `curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.23/install.sh \| sh`（Windows 用 `irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.23/install-boot.ps1 \| iex`） |
 | 想自己控制 | 从 [Releases](https://github.com/Mr-cjf/moliai-cli/releases) 手动下载 |
 
 ---
@@ -63,13 +63,13 @@
 macOS / Linux：
 
 ```bash
-curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.22/install.sh | sh
+curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.23/install.sh | sh
 ```
 
 Windows PowerShell：
 
 ```powershell
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.22/install-boot.ps1 | iex
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.23/install-boot.ps1 | iex
 ```
 
 脚本会：识别平台 → 从 Releases 下载对应二进制 → 校验 SHA256 → 安装到 `~/.local/bin`（Windows 为 `%USERPROFILE%\bin`）→ 处理 PATH → 执行 `moliai --version` 验证。
@@ -80,20 +80,20 @@ irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.22/install-boot
 > **Windows PowerShell 中文乱码**：如遇中文输出乱码，先执行
 > `[Console]::OutputEncoding = [Text.Encoding]::UTF8`（只影响当前会话，无需改任何代码或配置）。
 
-可用环境变量覆盖：`MOLIAI_VERSION`（默认 `v0.10.22`）、`MOLIAI_INSTALL_DIR`。
+可用环境变量覆盖：`MOLIAI_VERSION`（默认 `v0.10.23`）、`MOLIAI_INSTALL_DIR`。
 
 不想直接管道执行，可以先下载审查：
 
 ```bash
 # macOS / Linux
-curl -fsSLO https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.22/install.sh
+curl -fsSLO https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.23/install.sh
 less install.sh        # 看完再执行
 sh install.sh
 ```
 
 ```powershell
 # Windows
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.22/install.ps1 -OutFile install.ps1
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.23/install.ps1 -OutFile install.ps1
 notepad install.ps1    # 看完再执行
 .\install.ps1
 ```
@@ -148,10 +148,10 @@ moliai --version
 
 ```bash
 # macOS / Linux
-curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.22/install.sh | sh
+curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.23/install.sh | sh
 
 # Windows PowerShell（必须用 install-boot.ps1，不要 install.ps1 | iex）
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.22/install-boot.ps1 | iex
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.23/install-boot.ps1 | iex
 ```
 
 包名是 `@moliai/cli`，安装后命令名是 `moliai`；等它将来真正发布到 npm 后，这条路线才需要 Node.js ≥ 20。
@@ -964,6 +964,17 @@ CLI 不把它写进 `shareUrl`、不落盘、不缓存——丢失只能重新�
 | `node show` | 输出**单个节点的完整原始字段**（零裁剪，约 50 个字段）；`--connections` 额外附带与该节点相关的连线（变体形态） | `moliai node show <nodeId> --connections` |
 | `node duplicate` | 按画布真实 id 复制子图：`<nodeId...>` / `--ids a,b` / `--where '<表达式>'` 三选一；`--offset-x` / `--offset-y` **必填**；`--connections none\|internal\|incoming\|all`；`--dry-run` 预览 | `moliai node duplicate <nodeId> --offset-x 40 --offset-y 40` |
 | `node add-to-assets` | 把节点加入资产中心：`voice`/`audio` 走 `asset-exports`（幂等 + 轮询），`image`/`video`/`depth_capture`/`super_resolution(video)` 走 `quick-add` | `moliai node add-to-assets <nodeId> --folder <folderId>` |
+| `node repair-media-dimensions` | **写操作**：批量补齐节点缺失的 `mediaWidth`/`mediaHeight`（宽高由 CLI 以 HTTP Range 读容器头探测：视频 mp4/mov、图片 png/jpeg/webp），只补缺失值、不覆盖已有宽高；`--where` / `--ids` 限定范围，`--dry-run` 看计划，`--client-request-id <id>` 指定幂等键（缺省自动生成 UUID v4；重试同一批修复时复用，多批提交会派生 `-b<批次号>` 后缀以获得逐批幂等回放）；非 dry-run **且存在待修复节点**时必须加 `--yes`（无待修复节点时不要求，退出码 0） | `moliai node repair-media-dimensions <canvasId> --dry-run` |
+
+**`node repair-media-dimensions` 的输出语义**：顶层 `noop=true` 当且仅当 `candidates=0`——此时没有任何写请求
+（`batches` / `written` 均为 0），不要求 `--yes`，退出码 0，text 摘要写「没有需要修复的节点（扫描 N 个，未提交任何写请求）」；
+`--dry-run` 且有候选时摘要写「媒体宽高修复计划（dry-run）：N 个节点待修复，未提交」，不再使用「已执行」措辞。
+整画布扫描（`--where` 或无范围）会跳过缺 `mediaUrl` 的 image/video 节点与音频节点，只在 `warnings` 里汇总
+（数量为 0 时不输出）；`--ids` 显式点名时改为逐节点提示。
+
+任一批次出现写入失败组时，CLI **仍然输出 `ok: true` + 完整 `data`**（`items[].status` 取值为
+`written` / `unchanged` / `failed` / `skipped`，后端回执的 `UPDATED` / `UNCHANGED` 已归一化为前两者），
+但退出码为 **6（`MOLIAI_TASK_FAILED`）**——判断成败不能只看 `ok`。
 
 `node create` / `node update` 的字段说明：
 

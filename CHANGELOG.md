@@ -6,6 +6,23 @@
 
 （无）
 
+## [0.10.23] - 2026-12-07
+
+### 新增
+
+- `node repair-media-dimensions`：批量补齐节点缺失的 `mediaWidth` / `mediaHeight`。宽高由 CLI 以 HTTP Range
+  读取容器头探测（视频 mp4 / mov、图片 png / jpeg / webp），只补缺失值、不覆盖已有宽高；`--where` / `--ids`
+  限定范围，`--dry-run` 只看计划，非 dry-run 且存在待修复节点时必须显式加 `--yes`。
+  单节点失败不影响同批其它节点，批次写入失败时退出码为 6（`ok` 仍为 `true`，判断成败不能只看 `ok`）。
+
+### 修复
+
+- mp4 容器宽高探测按 `tkhd` 矩阵做旋转校正，输出显示尺寸，与后端 `getMediaDimensions` 口径一致。
+- `tkhd` 解析不再用 `Matrix.equals` 整体比较（真实产物带平移会被判为不等，导致成批漏解析），
+  改为只比较 `a` / `b` / `c` / `d` 四个分量并带容差。
+- 对声明的超大元数据 box 在分配内存前拒绝，避免畸形文件触发 `OutOfMemoryError` 绕过异常处理。
+- mime 非 `video/*` 时用 `ftyp` 头嗅探兜底，上游返回 `application/octet-stream` 的视频仍可解析宽高。
+
 ## [0.10.22] - 2026-12-04
 
 ### 新增

@@ -19,10 +19,10 @@
 1. 判断我的系统（Windows / macOS / Linux）和架构
 2. 执行对应的一键安装命令：
    - macOS / Linux：
-     curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.23/install.sh | sh
+     curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.24/install.sh | sh
    - Windows PowerShell：
-     irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.23/install-boot.ps1 | iex
-3. 验证安装：moliai --version（应为 0.10.23）、moliai doctor（看 healthy 是否为 true）
+     irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.24/install-boot.ps1 | iex
+3. 验证安装：moliai --version（应为 0.10.24）、moliai doctor（看 healthy 是否为 true）
 4. 安装 Agent Skill：moliai setup --agent all，然后 moliai setup --check 确认
 5. 把登录命令原样给我，由我本人执行（不要向我要 API KEY，也不要把它写进任何文件或对话）：
    moliai login key --base-url https://dance.aidancevid.com/api
@@ -45,7 +45,7 @@
 | 情况 | 怎么做 |
 |---|---|
 | 有 AI 编程工具（Claude Code / Codex / DSH） | 复制上面那段话给它 |
-| 没有 AI 工具，用命令行 | `curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.23/install.sh \| sh`（Windows 用 `irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.23/install-boot.ps1 \| iex`） |
+| 没有 AI 工具，用命令行 | `curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.24/install.sh \| sh`（Windows 用 `irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.24/install-boot.ps1 \| iex`） |
 | 想自己控制 | 从 [Releases](https://github.com/Mr-cjf/moliai-cli/releases) 手动下载 |
 
 ---
@@ -63,13 +63,13 @@
 macOS / Linux：
 
 ```bash
-curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.23/install.sh | sh
+curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.24/install.sh | sh
 ```
 
 Windows PowerShell：
 
 ```powershell
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.23/install-boot.ps1 | iex
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.24/install-boot.ps1 | iex
 ```
 
 脚本会：识别平台 → 从 Releases 下载对应二进制 → 校验 SHA256 → 安装到 `~/.local/bin`（Windows 为 `%USERPROFILE%\bin`）→ 处理 PATH → 执行 `moliai --version` 验证。
@@ -80,20 +80,20 @@ irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.23/install-boot
 > **Windows PowerShell 中文乱码**：如遇中文输出乱码，先执行
 > `[Console]::OutputEncoding = [Text.Encoding]::UTF8`（只影响当前会话，无需改任何代码或配置）。
 
-可用环境变量覆盖：`MOLIAI_VERSION`（默认 `v0.10.23`）、`MOLIAI_INSTALL_DIR`。
+可用环境变量覆盖：`MOLIAI_VERSION`（默认 `v0.10.24`）、`MOLIAI_INSTALL_DIR`。
 
 不想直接管道执行，可以先下载审查：
 
 ```bash
 # macOS / Linux
-curl -fsSLO https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.23/install.sh
+curl -fsSLO https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.24/install.sh
 less install.sh        # 看完再执行
 sh install.sh
 ```
 
 ```powershell
 # Windows
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.23/install.ps1 -OutFile install.ps1
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.24/install.ps1 -OutFile install.ps1
 notepad install.ps1    # 看完再执行
 .\install.ps1
 ```
@@ -148,10 +148,10 @@ moliai --version
 
 ```bash
 # macOS / Linux
-curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.23/install.sh | sh
+curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.24/install.sh | sh
 
 # Windows PowerShell（必须用 install-boot.ps1，不要 install.ps1 | iex）
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.23/install-boot.ps1 | iex
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.24/install-boot.ps1 | iex
 ```
 
 包名是 `@moliai/cli`，安装后命令名是 `moliai`；等它将来真正发布到 npm 后，这条路线才需要 Node.js ≥ 20。
@@ -1258,8 +1258,8 @@ moliai node duplicate --where 'type=image&group=第01集' --offset-x 200 --offse
 |---|---|---|
 | `voice` | `asset-exports`（新：单节点、幂等、可轮询） | `voice`（由节点类型决定，不能指定） |
 | `audio` | `asset-exports` | `audio`（同上） |
-| `image` | `quick-add`（旧：批量、无幂等） | `--asset-type` 指定 `character` / `location` / `item`；不传 = 只落自由创作 |
-| `video` / `depth_capture` / `super_resolution`（`superResolutionType=video`） | `quick-add` | `video`，或省略（只落自由创作） |
+| `image` | `quick-add`（旧：批量、无幂等） | **必填** `--asset-type`：`character` / `location` / `item`（缺失即 `MOLIAI_ARG_INVALID`） |
+| `video` / `depth_capture` / `super_resolution`（`superResolutionType=video`） | `quick-add` | **必填** `--asset-type video`（缺失即 `MOLIAI_ARG_INVALID`） |
 | `super_resolution`（`image`）/ `text` / `panorama_image` / `portrait_texture` / `three_view` / `nine_grid` / `video_synthesis` | **不支持** | — |
 
 ```bash
@@ -1278,7 +1278,7 @@ moliai node add-to-assets <nodeId> --folder <folderId> --dry-run
 | 参数 | 适用链路 | 说明 |
 |---|---|---|
 | `--folder <folderId>` | A **必填** / B 可选 | 链路 A 的 `folderId` 是必填字段（资产必须归档）；链路 B 不传表示**未归档**。批次同时含两类节点时按此规则分别判定。folderId 用 `moliai folder list` 查看（见「素材 → `folder list`」） |
-| `--asset-type <type>` | 仅 B | `character` / `location` / `item` / `video` / `audio`；**整批单值**且必须与节点媒体类型匹配（`character`/`location`/`item` → image 节点，`video` → video 类节点）；链路 A 的资产类型由节点类型决定，指定会报错 |
+| `--asset-type <type>` | 仅 B | `character` / `location` / `item` / `video` / `audio`；**整批单值、含 quick-add 节点时必填**（缺失 → `MOLIAI_ARG_INVALID`；后端同样 400 `ASSET_TYPE_REQUIRED`），且必须与节点媒体类型匹配（`character`/`location`/`item` → image 节点，`video` → video 类节点，不匹配 → `MOLIAI_ARG_INVALID`）；链路 A 的资产类型由节点类型决定，指定会报错 |
 | `--name <name>` | 仅 A | 且**只能单节点**；不传用能力探测返回的默认名（`sourceSummary.name`） |
 | `--description <text>` | 仅 A | ≤2000 码点；链路 B 没有描述字段 |
 | `--wait` / `--no-wait` | 仅 A | 提交后是否轮询到终态。默认轮询：1s / 2s / 3s / 4s / 5s 递增，最多 5 次；`--no-wait` 立即返回 `PROCESSING` |
@@ -1288,6 +1288,11 @@ moliai node add-to-assets <nodeId> --folder <folderId> --dry-run
 
 > `--name` / `--description` / `--client-request-id` 只对链路 A 有意义：批次里**同时含 quick-add 节点**时给这些参数
 > 会直接 `MOLIAI_ARG_INVALID`（避免「参数对一半节点生效」的误解），混批请拆成两次命令。
+
+> **存量视频补登记（两阶段 prepare）**：quick-add 组里含 video 节点时，实际执行会先调
+> `POST /canvases/{canvasId}/nodes/{nodeId}/reference-media/prepare`；首阶返回 `READY` 说明规格已齐（**不下载**），
+> 返回 `METADATA_REQUIRED` 才用内置 mp4/mov 解析探测真实宽高/时长，并带首阶的原 `expectedSourceRevision` 二阶补交，
+> 全部成功后才发起 quick-add。prepare 返回 409（源已变化）直接失败、不重试；`--dry-run` 只提示、不发 prepare。
 
 **不支持的类型整批拒绝**：批次里只要有一个节点落在上表「不支持」行，命令直接报 `MOLIAI_UNSUPPORTED` 并列出
 `[{ nodeId, nodeType, reason }]`，**本次不发送任何写请求**（不做「部分成功」——那会让人以为只漏了一个）。
@@ -2409,18 +2414,24 @@ moliai history add-to-canvas <recordId> --canvas <canvasId> --x 100 --y 200 --na
 #### `folder list`：列资产夹（拿 `--folder` 需要的 folderId）
 
 `node add-to-assets` 的 voice / audio 链路（asset-exports）**必须**传 `--folder <folderId>`，
-这个命令就是拿到 folderId 的入口：
+共享素材入画布同样需要真实 `folderId`，这个命令就是拿到 folderId 的入口：
 
 ```bash
-moliai folder list                  # 默认按层级缩进成树
+moliai folder list                  # 默认按层级缩进成树（personal）
 moliai folder list --flat           # 不缩进，按 sortOrder + 名称平铺
-moliai folder list --show-deleted   # 连同已删除的夹一起列出
+moliai folder list --show-deleted   # 连同已删除的夹一起列出（仅 personal）
+moliai folder list --scope shared   # 他人共享给我的目录及其授权子树
 ```
 
-调用 `GET /api/asset-hub/folders`，输出：
+`--scope personal|shared` 缺省 `personal`，与 `asset list` / `asset get` / `asset add-to-canvas` 是同一个开关。
+它决定**数据来源**，与 `asset list` 的目录范围（`--folder` / `--unfiled` / `--all`）不是一个维度。
+
+**personal**（`GET /api/asset-hub/folders`）输出：
 
 ```json
 {
+  "assetScope": "personal",
+  "complete": true,
   "folders": [
     { "id": "fld-1", "name": "默认资产", "parentId": null, "depth": 0, "sortOrder": 0 }
   ],
@@ -2434,16 +2445,53 @@ moliai folder list --show-deleted   # 连同已删除的夹一起列出
 - 默认过滤掉已删除的夹（`deletedAt` 非空）；`--show-deleted` 才包含。已删除标记**只出现在 `--output text`**
   的行尾 `(已删除)`，JSON 里不会因此多出键
 - `truncated` 恒为 `false`：该接口一次返回账号下全部资产夹（没有分页参数），CLI 也不截断；
-  保留该键只为与其它 list 命令的输出形状一致
+  保留该键只为与其它 list 命令的输出形状一致。`complete` 恒为 `true`，表示「服务端一次全量返回」这一事实
 - 排序：`--flat` 时 `sortOrder` 升序、同值按名称（码点比较，不随机器区域设置漂移）；默认树形按 `parentId` 还原，
   父夹已被过滤掉时它的子夹按根处理——只影响缩进，不丢条目
 - `parentId` 为 `null` 的是根夹
 
-> ⚠️ **懒创建说明每次都给，不是「首次提示」，也不是「刚刚创建了」**：该接口在账号下**没有任何资产夹**时会自动创建
-> 「默认资产」根夹——即一次「列目录」也可能写库。这是后端行为，CLI 不隐藏也不假装没发生，
-> 因此**每次非空输出都带**同一条条件式说明：
+**shared**（`GET /api/asset-hub/shared/folders`）输出（同样无分页、`complete` 恒为 `true`）：
+
+```json
+{
+  "assetScope": "shared",
+  "complete": true,
+  "folders": [
+    {
+      "sharedFolderId": "share-1",
+      "folderId": "fld-root",
+      "name": "共享素材",
+      "parentId": null,
+      "depth": 1,
+      "ownerUserId": "u-1",
+      "ownerName": "作者",
+      "ownerAvatar": null,
+      "teamId": "t-1",
+      "teamName": "团队",
+      "rootFolderId": "fld-root",
+      "isSharedRoot": true,
+      "sharedAt": "2026-01-01T00:00:00"
+    }
+  ],
+  "count": 1,
+  "truncated": false
+}
+```
+
+- **`folderId` 才是真实目录 id**：`asset list --scope shared --folder` 必须用它。
+  `sharedFolderId`（后端字段名是 `id`）是**共享关系 id**，只有共享根有值、用于退出共享；
+  拿它当 folderId 会查不到资产
+- 继承目录（`isSharedRoot=false`）的 `sharedFolderId` 为 `null`：它不是独立共享关系，CLI 不伪造 id
+- `parentId` 只在父目录也出现在本次返回集合内时才有值，否则为 `null`（虚拟根，不暴露接收者不可见的祖先）
+- 顺序原样沿用服务端（owner 分组 → depth → name），CLI 不重排；`--flat` 只去掉缩进
+- 后端已剔除软删目录，`--show-deleted` 在 shared 下**显式报错**（`MOLIAI_UNSUPPORTED`），不静默忽略
+- `--all` 只是「全部共享目录」，不含他人未共享的资产；同名目录用 `assetScope` + `ownerUserId` + `folderId` 区分
+
+> ⚠️ **懒创建说明每次都给，不是「首次提示」，也不是「刚刚创建了」**：`GET /api/asset-hub/folders` 在账号下
+> **没有任何资产夹**时会自动创建「默认资产」根夹——即一次「列目录」也可能写库。这是后端行为，CLI 不隐藏也不假装没发生，
+> 因此**每次 personal 非空输出都带**同一条条件式说明：
 > `该接口仅在账号下没有任何资产夹时自动创建「默认资产」根夹（后端行为）；本次只做查询，若你已有资产夹则不会发生写入`。
-> 空列表（理论上不会出现）不带这条说明。它不是错误，也不会改变退出码。
+> 空列表（理论上不会出现）不带这条说明。它不是错误，也不会改变退出码。shared 端点不触发懒创建。
 
 ### 资产中心（asset）
 
@@ -2463,13 +2511,25 @@ moliai folder list --show-deleted   # 连同已删除的夹一起列出
 
 - `--type` 是必填的 wire 值：`character` / `location` / `item` / `video` / `audio` / `voice` / `free-creation`，
   区分大小写，不做别名兼容。
+- `--scope personal|shared` 缺省 `personal`，决定**数据来源**：personal 走 `GET /api/asset-hub/{collection}`，
+  shared 走 `GET /api/asset-hub/shared/{collection}`（他人共享给我的目录与资产）。
 - `asset list` 的 `--folder <folderId>` / `--unfiled` / `--all` 三选一互斥；都不传等价于 `--all`（该类型**全部归档范围，含未归档**）；`--unfiled` 只列未归档。
   `--all` 也仍然只返回**单页**，不会自动翻页。
+  - `--scope shared` 时：`--folder` 必须用 **`folder list --scope shared` 返回的 `folderId`**（真实目录 id，
+    不是共享关系 id）；`--unfiled` 没有共享语义，本地直接报 `MOLIAI_UNSUPPORTED`；
+    `--all` 只表示「全部共享目录」，不含他人未共享的资产。
 - `--keyword` 必须非空白；`--media-type image|video|audio` 只对 `--type free-creation` 有效，其它类型传了直接报错。
+  - shared 下后端能力有限：`--keyword` 仅 `free-creation` 支持；`--media-type` 不支持（两者都本地显式报
+    `MOLIAI_UNSUPPORTED`，不静默忽略、也不假装做了本地筛选）。
 - 分页与 `history list` 不同：`asset list` 的 `--page` **从 1 开始**（默认 1），`--page-size` 1..100（默认 20）；
-  输出带 `total` 与 `hasMore`（`page * pageSize < total`）。
+  输出带 `total` 与 `hasMore`（`page * pageSize < total`）。shared 列表复用同一套分页与字段
+  （`assetScope` / `page` / `pageSize` / `total` / `hasMore` / `items`），不是另一套结构。
 - `asset get` 输出 `data.asset`，其中 `mediaOptions[]` 是可选媒体（角色外貌 / 场景图等），每项含 `mediaId`、
   `mediaType`、`mediaRole`、`mediaUrl`、宽高、状态与是否可添加等，不适用的字段为 `null`。
+  - `--scope shared` 时请求带 `scope=shared`，并要求服务端回 `sourceScope=shared`；
+    服务端未支持（响应缺 `sourceScope`）时显式 `MOLIAI_UNSUPPORTED`，**绝不退回 personal 读取**。
+  - `data.asset` 另有服务端事实字段 `sourceScope` / `ownerUserId` / `accessMode`
+    （`accessMode=shared-readonly` 表示只读共享；CLI 不据此伪造可写能力，也不凭它声明权限）。
 - `mediaUrl` 可能是相对路径（例如 `/api/files/...` 或 `/m/...`），不保证公网可直连；`mediaId` 是媒体对象的 id，
   **不要把 `assetId`、`storageKey` 或网页 URL 前缀当媒体 id**。
 
@@ -2496,8 +2556,18 @@ moliai folder list --show-deleted   # 连同已删除的夹一起列出
 ```bash
 moliai asset add-to-canvas <assetId> --type character --media <mediaId> --canvas <canvasId>
 moliai asset add-to-canvas <assetId> --type audio --canvas <canvasId> --x 100 --y 200
+moliai asset add-to-canvas <assetId> --type character --appearance <appearanceId> --image-index 0 --scope shared --canvas <canvasId>
 ```
 
+- `--scope personal|shared` 缺省 `personal`。**shared 是全链路同源透传**：详情读取（`--list-media` / 选择器）、
+  补登记后的复读确认、最终 `asset-nodes` 请求体（`scope: "shared"`）都用同一个值，不会「第一次 shared 成功、第二次偷偷退回 personal」。
+  - `--scope shared` 成功回执必须回 `sourceScope=shared`；缺该字段说明服务端还没支持 scope 透传，
+    CLI 按结果未知报错并提示**需要后端更新**——不会改用 personal 重试（那会把共享素材当成自己的资产）。
+  - 回执新增服务端事实字段 `sourceScope` / `ownerUserId` / `folderId` / `accessMode`；
+    `folderId` 是授权根或子树（真实 folderId，不是共享关系 id），`accessMode` 通常是 `shared-readonly`。
+  - **shared 下未登记媒体不能补登记**：`--appearance` 等选中一个 `MEDIA_NOT_REGISTERED` 候选时，
+    CLI 直接 fail-closed（`MOLIAI_UNSUPPORTED`），因为补登记会写共享方的资产媒体。请在共享方账号侧完成登记后重试；
+    CLI 不会把 `attachable` 改成 `true`、不会复制 shared 资产为 personal、也不会绕过 ACL。
 - `character` / `location` 必须显式 `--media <mediaId>`：一个资产可能有多张图（外貌 / 场景图），
   CLI 不会猜主图或当前选中图；先用 `asset get` 看 `mediaOptions[]` 再指定。
 - `voice` 资产**不能**这样加到画布：命令会报 `MOLIAI_UNSUPPORTED`。音色绑定走

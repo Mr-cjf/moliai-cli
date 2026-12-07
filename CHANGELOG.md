@@ -6,6 +6,40 @@
 
 （无）
 
+## [0.10.24] - 2026-12-07
+
+### 新增
+
+- `folder list` / `asset list` / `asset get` / `asset add-to-canvas` 新增显式 `--scope personal|shared`（缺省
+  `personal` 保持原有语义）：`shared` 读取团队/他人共享给我的目录与资产，走 `GET /api/asset-hub/shared/folders`、
+  `GET /api/asset-hub/shared/{type}`、`GET /api/asset-hub/{type}/{id}?scope=shared` 与
+  `POST /canvases/{canvasId}/asset-nodes` 的 `scope`。输出新增 `assetScope`（个人/共享来源）与 `complete`
+  （端点无分页时的全量事实），`folder list --scope shared` 每项另带 `sharedFolderId` / 真实 `folderId` /
+  owner / team / `isSharedRoot` / `rootFolderId`。共享详情响应缺 `sourceScope` 时 `MOLIAI_UNSUPPORTED`
+  （不退回 personal），入画布回执缺 `sourceScope=shared` 同样显式失败并提示需更新后端；shared 未登记媒体不入 CLI
+  补登记（fail-closed），不复制共享资产为个人资产、不改 `attachable`。
+- `asset add-to-canvas` 新增入画布选图选择器：`--list-media`（只读列举候选与建议选择器）、
+  `--appearance <appearanceId>` + `--image-index <n>`（character 造型选图，多图造型必须给序号）、
+  `--location-image <locationImageId>`（location 选图）。多候选不默认取第一张；未登记候选走两阶段
+  `reference-media/prepare` 补登记、复读确认 `mediaId` 后才建节点（prepare 幂等、节点不幂等）。
+
+### 修复
+
+- `node add-to-assets`：含 image / video 类节点时 `--asset-type` 变为**必填**（缺失即 `MOLIAI_ARG_INVALID`，
+  单张与混批一致，整批预检在任何写请求前完成）。旧行为「省略类别 = 只落自由创作」删除；要自由创作资产
+  请直接调 `/api/asset-hub/free-creations/quick-add`。后端画布 quick-add 同步加固：`CanvasNodeQuickAddRequest`
+  加 `@NotEmpty` / `@NotBlank` 并由 Controller `@Valid`，`CanvasQuickAddService` 再校验
+  `ASSET_TYPE_REQUIRED` / `ASSET_TYPE_INVALID` / `ASSET_TYPE_MEDIA_TYPE_MISMATCH`（全部发生在任何资产写入前）。
+- `node add-to-assets`：存量 video 节点规格不全时先走两阶段 `POST /canvases/{canvasId}/nodes/{nodeId}/reference-media/prepare`
+  补登记实测宽高/时长（首阶 `READY` 不下载；`METADATA_REQUIRED` 才用内置 mp4/mov 解析探测，并带首阶原
+  `expectedSourceRevision` 二阶补交），全部成功后才发起 quick-add；409 直接失败、不重试旧规格，也不自动重试
+  quick-add。`--dry-run` 不发 prepare、零业务写。prepare 共享实现抽到 `core/reference-prepare.ts`（`run-references` 同源）。
+
+### 安全
+
+- 远端媒体读取统一走 `core/safe-remote.ts`：仅 https、拒绝 user-info / 非 443 端口 / 内网与回环字面量，
+  重定向改为逐跳显式重验（最多 3 跳）；媒体错误信息中的地址只保留 `origin + pathname`，不泄露签名 query。
+
 ## [0.10.23] - 2026-12-07
 
 ### 新增

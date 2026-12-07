@@ -2,7 +2,7 @@
 name: moliai-cli-skill
 description: 通过 moliai CLI 调用 MoliAi 能力：命令速查、成本安全规则（run 前必须先 --dry-run 看 estimatedCost）、写操作预演前后对照（--dry-run --diff）、参数校验与 400 可选值处理、破坏性操作确认、批量任务汇总通知、长任务轮询与错误信封解析。
 metadata:
-  version: "0.10.23"
+  version: "0.10.24"
 ---
 
 # MoliAi CLI Skill
@@ -102,12 +102,14 @@ metadata:
 | 复制节点 | `moliai node duplicate <nodeId...> --offset-x 40 --offset-y 40 --dry-run` → 去掉 `--dry-run`（**偏移必填**；媒体不复制只引用；不支持的类型报 `MOLIAI_UNSUPPORTED`） |
 | 加入资产中心 | `moliai node add-to-assets <nodeId...> --folder <folderId>`（voice/audio 必填 `--folder`；image/video 可不传=未归档；**旧链路无幂等，重复执行会重复建资产**；有失败组退出码 6） |
 | 资产中心：查资产 | `moliai asset list --type character`（`--type` 必填，7 类；`--folder`/`--unfiled`/`--all` 三选一，缺省=all 且仍**单页**；`--page` **从 1**）/ `moliai asset get <assetId> --type character`（看 `mediaOptions[]` 再选媒体） |
+| 资产中心：共享素材（只读） | `moliai folder list --scope shared` → 用返回的 `folderId`（真实目录 id，不是 `sharedFolderId`）→ `moliai asset list --type character --scope shared --folder <folderId>` / `moliai asset get <assetId> --type character --scope shared`。`--scope personal\|shared` 缺省 personal；shared 下 `--unfiled`/`--media-type` 是 `MOLIAI_UNSUPPORTED`、`--keyword` 仅自由创作；详情响应缺 `sourceScope` 说明后端未支持，**不会退回 personal** |
 | 资产中心：改名/搬夹 | `moliai asset update <assetId> --type <t> --folder <folderId>` 或 `--unfiled`（至少一项；只改原资产，不是复制） |
 | 资产中心：软删 | `moliai asset delete <assetId> --type <t> --yes`（缺 `--yes` 退出码 10；软删进回收站，不永久删、不删媒体；无恢复命令） |
-| 资产中心：入画布 | `moliai asset add-to-canvas <assetId> --type <t> [--media <mediaId>] --canvas <c>`（character/location 必须 `--media`，不猜主图；**voice 不支持**，走 `voice catalog`/`apply`） |
+| 资产中心：入画布 | `moliai asset add-to-canvas <assetId> --type <t> [--media <mediaId>] --canvas <c>`（character/location 必须 `--media`，不猜主图；**voice 不支持**，走 `voice catalog`/`apply`）。共享素材加 `--scope shared`：详情、复读确认、`asset-nodes` 全链路同一 scope；回执必须回 `sourceScope=shared`（否则说明后端未支持，需更新后端，不改用 personal 重试）；shared 未登记媒体 fail-closed，不在 CLI 侧补登记（会写共享方资产） |
+| 资产中心：入画布选图 | `moliai asset add-to-canvas <assetId> --type <t> --list-media` 只读列举候选；character 用 `--appearance <appearanceId> [--image-index <n>]`（多图造型必须给序号），location 用 `--location-image <locationImageId>`；多候选**不默认取第一张**，未登记候选先 prepare 补登记并复读确认再建节点 |
 | 历史：查项目记录 | `moliai history list --project <projectId> [--type image\|video\|audio\|voice]`（`--page` **从 0**；只含已写历史记录，≠ 全部 task 结果） |
 | 历史：加回画布 | `moliai history add-to-canvas <recordId> --canvas <c>`（同项目可跨画布；voice 记录只导成普通 audio 试听，不绑音色） |
-| 查资产夹（拿 folderId） | `moliai folder list`（默认缩进成树；`--flat` 平铺、`--show-deleted` 含已删除）；输出 5 字段 `id`/`name`/`parentId`/`depth`/`sortOrder` |
+| 查资产夹（拿 folderId） | `moliai folder list`（默认缩进成树；`--flat` 平铺、`--show-deleted` 含已删除）；输出 5 字段 `id`/`name`/`parentId`/`depth`/`sortOrder`。`--scope shared` 列他人共享目录：每项带 `folderId`（真实目录 id，`asset list --scope shared --folder` 必须用它）/ `sharedFolderId`（共享关系 id，仅共享根有值）/ owner / team 字段；`--show-deleted` 在 shared 下不支持，`assetScope`/`complete` 标识来源与完整性 |
 | 音色：读（零扣费） | `moliai voice catalog --scope owned --keyword <kw>`（拿 `selectionKey`）/ `moliai voice state <voice节点>` / `moliai voice capabilities <voice节点>`（看当前模型允许的参数） |
 | 音色：绑定（零扣费、同步） | `moliai voice apply <voice节点> --selection-key <key>`（无任务、不等待、不扣费；`--dry-run` 只校验并展示将要绑定的音色，不发写请求） |
 | 音色：生成（**扣费**，须用户同意） | `moliai voice design <节点> --preview-text "<5–200 字>" --prompt "<音色描述>" --dry-run` → 确认后去掉 `--dry-run --max-cost <n>`；克隆 `voice clone <节点> --reference-audio <url>` 或 `--context-node <audio 节点>` + `--text "这是用于克隆音色的一段测试文本，长度需要超过六十三个可朗读字符的下限，所以这里写得长一些，并且标点和空白都不计入可朗读字符的数量，请务必超过下限。"`；合成 `voice tts <节点> --text "<台词>"` |
@@ -477,8 +479,12 @@ CLI 报 `MOLIAI_CONFLICT`（退出码 9），**不自动重发**。CLI 只做一
    `portrait_texture` / `three_view` / `nine_grid` / `video_synthesis` / `super_resolution(image)`）不支持。
 2. **`--folder` 必填性分链路**：含 voice/audio 时**必填**（缺了本地直接 `MOLIAI_ARG_INVALID`）——**先 `moliai folder list` 拿 folderId**，
    不要猜 id 或复用别的账号的 id；纯 image/video 批次可不传，表示**未归档**——不要一律加 `--folder`，也不要一律省。
-3. `--asset-type` 只对 quick-add 有效，整批单值且必须与节点媒体类型匹配（`character`/`location`/`item` → image 节点，
-   `video` → video 类节点）；不传 = 只落自由创作（不建强类型资产）。voice/audio 由节点类型决定，不接受指定。
+3. `--asset-type` **只在 quick-add 链路有效且必填**（含 image/video 节点的批次缺了就 `MOLIAI_ARG_INVALID`），
+   整批单值且必须与节点媒体类型匹配（`character`/`location`/`item` → image 节点，`video` → video 类节点；
+   不匹配 → `MOLIAI_ARG_INVALID`）。**不存在「省略类别只写自由创作」的用法**——要那类资产请直接用
+   `asset-hub/free-creations` quick-add API。voice/audio 由节点类型决定，不接受指定。
+   存量 video 节点规格不全时会自动走两阶段 `reference-media/prepare` 补登记实测宽高/时长（首阶 READY 不下载），
+   409 直接失败不重试。
 4. `--name` / `--description` / `--client-request-id` **只对 asset-exports（链路 A）有效**，`--name` 还只能单节点；
    批次含 quick-add 节点时给这些参数会 `MOLIAI_ARG_INVALID`。混批请拆成两次命令。
 5. **部分成功不是成功**：输出 `{ requested, succeeded, failed, notAttempted, groups[] }`，`failed` = 发过写请求但失败，

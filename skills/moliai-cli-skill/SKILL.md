@@ -2,7 +2,7 @@
 name: moliai-cli-skill
 description: 通过 moliai CLI 调用 MoliAi 能力：命令速查、成本安全规则（run 前必须先 --dry-run 看 estimatedCost）、写操作预演前后对照（--dry-run --diff）、参数校验与 400 可选值处理、破坏性操作确认、批量任务汇总通知、长任务轮询与错误信封解析。
 metadata:
-  version: "0.10.25"
+  version: "0.10.26"
 ---
 
 # MoliAi CLI Skill
@@ -89,6 +89,7 @@ metadata:
 |---|---|
 | 当前环境 / 已登录环境 | `moliai env` |
 | 身份/连通性 | `moliai whoami`（`data.balance` 是真实余额，`quota` 只是本地占位） |
+| 魔力值流水（只读零扣费） | `moliai billing transactions [--page <n>] [--page-size <n>] [--type <t>] [--from <d>] [--to <d>]`（`--page` **从 1**，与 `task list --page` 的 0 起不同）；**顶层 `currency` 是页级判定**，每行单位看 `amountUnit`：`CNY` 看 `cnyAmount`、`MAGIC` 看 `balanceDelta ?? amount`；充值行 `amount` 恒 0 |
 | 项目 → 画布 | `moliai project list` → `moliai canvas list -w <projectId>`（等价写法 `--project <projectId>`）；没有项目时 `moliai project create "<名称>"`（**CLI 只支持 `canvas`/无限画布模式**，顺带建一张同名画布；传统模式 `novel-promotion` 项目没有画布、CLI 无法操作，会直接报错，请到网页端创建；不自动写目录绑定，按输出 `next` 继续）。`project list` 分页：`--limit` 每页 1..200（默认 20）、`--page` **从 1 开始**；信封带 `page`（1 起，回显实际传入页码）/ `count` / `total` / `hasMore`，**`hasMore=true` 就是还有下一页**，别把默认 20 条当成全部项目 |
 | 绑定画布到当前目录 | `moliai canvas use <canvasId>` |
 | 作品分享（项目级；需后端已部署分享路由） | `moliai canvas share show <canvasId>` 看 11 个字段（含 `shareUrl` / `activeLinkCount`）→ `enable --days 7 --yes`（新建验证码链接，**不撤旧链接**）→ `disable --yes`（**项目级**一次撤销全部有效链接及授权，重复关闭 `revokedLinkCount=0`）；验证码只在写回执出现一次，不落盘、不写 URL；`isOwner=true` 不代表分享开启 |
@@ -362,14 +363,17 @@ CLI 报 `MOLIAI_CONFLICT`（退出码 9），**不自动重发**。CLI 只做一
 ## 节点写入（`node create` / `node update`）
 
 1. `node create` 必填 `-t` + `--x` + `--y`；`node update` 用 `nodeId` 定位，至少给一个可更新字段。
-2. **`-t super_resolution` 必须带 `--super-resolution-type image|video`**：后端不补默认值，落 null 的节点在网页端
+2. **文本节点：正文用 `--content`，AI 提示词用 `--prompt`**（写 `promptDraft`）——**不要用 `--content` 存提示词**。
+   两者是两个字段：`--content` 是画布上显示的文字，`--prompt` 才是喂给模型的。清空分别用 `--clear-content` / `--clear-prompt`
+   （提交空串；后端对 `null` 忽略，只有空串才真正清空）。`--where` 批量模式不支持 `--prompt`。
+3. **`-t super_resolution` 必须带 `--super-resolution-type image|video`**：后端不补默认值，落 null 的节点在网页端
    `resolveSuperResolutionType` 处直接抛错，`connection create` / `derive` 也判不出语义。缺这个参数 CLI 直接
    `MOLIAI_ARG_INVALID`（不是 warning）。
-3. 非 `super_resolution` 节点传 `--super-resolution-type` → `MOLIAI_ARG_INVALID`（不静默忽略）；
+4. 非 `super_resolution` 节点传 `--super-resolution-type` → `MOLIAI_ARG_INVALID`（不静默忽略）；
    `node update` 会先按 nodeId 读节点类型再判。
-4. `node create` / `node update` / `node list` / `canvas show` 输出都带 `superResolutionType`（非超分节点为 `null`）。
+5. `node create` / `node update` / `node list` / `canvas show` 输出都带 `superResolutionType`（非超分节点为 `null`）。
    排查「为什么这条连线/派生被拒」时先看它。
-5. **写前预演**：`node update <nodeId> ... --dry-run` 零写入（不发 PATCH），输出
+6. **写前预演**：`node update <nodeId> ... --dry-run` 零写入（不发 PATCH），输出
    `{ mode: "dry-run", nodeId, canvasId, diff: { before, after, changes } }`；再加 `--diff` 让
    `changes` 展开成「只含真正变化的字段」。`--diff` 不带 `--dry-run` → `MOLIAI_ARG_INVALID`（退出码 2）。
 

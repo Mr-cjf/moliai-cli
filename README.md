@@ -19,10 +19,10 @@
 1. 判断我的系统（Windows / macOS / Linux）和架构
 2. 执行对应的一键安装命令：
    - macOS / Linux：
-     curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.25/install.sh | sh
+     curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.26/install.sh | sh
    - Windows PowerShell：
-     irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.25/install-boot.ps1 | iex
-3. 验证安装：moliai --version（应为 0.10.25）、moliai doctor（看 healthy 是否为 true）
+     irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.26/install-boot.ps1 | iex
+3. 验证安装：moliai --version（应为 0.10.26）、moliai doctor（看 healthy 是否为 true）
 4. 安装 Agent Skill：moliai setup --agent all，然后 moliai setup --check 确认
 5. 把登录命令原样给我，由我本人执行（不要向我要 API KEY，也不要把它写进任何文件或对话）：
    moliai login key --base-url https://dance.aidancevid.com/api
@@ -45,7 +45,7 @@
 | 情况 | 怎么做 |
 |---|---|
 | 有 AI 编程工具（Claude Code / Codex / DSH） | 复制上面那段话给它 |
-| 没有 AI 工具，用命令行 | `curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.25/install.sh \| sh`（Windows 用 `irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.25/install-boot.ps1 \| iex`） |
+| 没有 AI 工具，用命令行 | `curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.26/install.sh \| sh`（Windows 用 `irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.26/install-boot.ps1 \| iex`） |
 | 想自己控制 | 从 [Releases](https://github.com/Mr-cjf/moliai-cli/releases) 手动下载 |
 
 ---
@@ -63,13 +63,13 @@
 macOS / Linux：
 
 ```bash
-curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.25/install.sh | sh
+curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.26/install.sh | sh
 ```
 
 Windows PowerShell：
 
 ```powershell
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.25/install-boot.ps1 | iex
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.26/install-boot.ps1 | iex
 ```
 
 脚本会：识别平台 → 从 Releases 下载对应二进制 → 校验 SHA256 → 安装到 `~/.local/bin`（Windows 为 `%USERPROFILE%\bin`）→ 处理 PATH → 执行 `moliai --version` 验证。
@@ -80,20 +80,20 @@ irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.25/install-boot
 > **Windows PowerShell 中文乱码**：如遇中文输出乱码，先执行
 > `[Console]::OutputEncoding = [Text.Encoding]::UTF8`（只影响当前会话，无需改任何代码或配置）。
 
-可用环境变量覆盖：`MOLIAI_VERSION`（默认 `v0.10.25`）、`MOLIAI_INSTALL_DIR`。
+可用环境变量覆盖：`MOLIAI_VERSION`（默认 `v0.10.26`）、`MOLIAI_INSTALL_DIR`。
 
 不想直接管道执行，可以先下载审查：
 
 ```bash
 # macOS / Linux
-curl -fsSLO https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.25/install.sh
+curl -fsSLO https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.26/install.sh
 less install.sh        # 看完再执行
 sh install.sh
 ```
 
 ```powershell
 # Windows
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.25/install.ps1 -OutFile install.ps1
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.26/install.ps1 -OutFile install.ps1
 notepad install.ps1    # 看完再执行
 .\install.ps1
 ```
@@ -148,10 +148,10 @@ moliai --version
 
 ```bash
 # macOS / Linux
-curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.25/install.sh | sh
+curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.26/install.sh | sh
 
 # Windows PowerShell（必须用 install-boot.ps1，不要 install.ps1 | iex）
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.25/install-boot.ps1 | iex
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.26/install-boot.ps1 | iex
 ```
 
 包名是 `@moliai/cli`，安装后命令名是 `moliai`；等它将来真正发布到 npm 后，这条路线才需要 Node.js ≥ 20。
@@ -283,6 +283,8 @@ moliai whoami
 | `quota` | 本地占位（`source: "local-default"`），**不是**服务端配额 |
 | `balance` | 真实余额：`total`（合计）/ `general`（通用）/ `membership`（会员）/ `frozen`（冻结）/ `totalSpent`（累计已消耗），来自 `GET /user/balance` |
 | `balance: null` | 未登录，或余额接口查询失败；原因写在 `warnings`（不会伪造数字） |
+
+余额只是**当前快照**；要查每一笔魔力值的来龙去脉用 `moliai billing transactions`（只读、零扣费，见「计费」一节）。
 
 `moliai logout` 删除的是**整个** `~/.moliai/credentials.json`：**所有环境、所有账号**一起删掉，
 不受 `--account` / `MOLIAI_ACCOUNT` 影响（这两个只决定「本次调用用哪个账号」，与删除范围无关）。
@@ -621,6 +623,40 @@ moliai run <node> --model <k> --fields taskId,jobId,status,deduped
 - `--output text` 会在 `authenticated` 之后多一行 `accountId: <值>`（值为 `null` 时打印 `accountId: null`）
 - 用途：多个会话并行、各自用 `--account` / `MOLIAI_ACCOUNT` 时，用它可以核对「这个会话实际用的是哪个账号」
 
+### 计费（`billing`）
+
+| 命令 | 说明 | 最小示例 |
+|---|---|---|
+| `billing transactions` | 查询本人的魔力值交易台账（`GET /user/transactions`）：**只读、零写入、不扣费** | `moliai billing transactions --page 2 --type consume` |
+
+```bash
+moliai billing transactions [--page <n>] [--page-size <n>] [--type <type>] [--from <YYYY-MM-DD>] [--to <YYYY-MM-DD>]
+```
+
+| 参数 | 取值 | 说明 |
+|---|---|---|
+| `--page <n>` | 整数，**从 1 起**（缺省 1） | ⚠️ 与 `task list --page` 的 **0 起**不同（各自沿用后端契约）。传 `0` 在本地直接报 `MOLIAI_ARG_INVALID`，不像后端那样静默回落到第 1 页 |
+| `--page-size <n>` | 正整数，缺省 20 | 后端只要求正整数、**没有上限**；CLI 只拦 0/负数/非整数与超出 Java `int` 的值，不发明后端不存在的上限 |
+| `--type <type>` | `consume` / `freeze` / `unfreeze` / `recharge` / `cdk_redeem` / `team_transfer_in` 等 | 传 `all` 等同不过滤；`cancelled` / `shadow` 两类**恒被后端排除**，传了也查不到 |
+| `--from <date>` | `YYYY-MM-DD` | 起始日期**含当天**；严格解析，`2026-02-30` 这类不存在的日期本地就报错 |
+| `--to <date>` | `YYYY-MM-DD` | 结束日期**含当天**（后端取当天最后一纳秒） |
+
+**金额单位怎么读（最容易错的一处）**：
+
+- 顶层 `currency` 是**页级**判定——本页只要有一笔充值为 `CNY`，整页就是 `CNY`。**它不是每一行的单位。**
+- 每一行看 `amountUnit`（CLI 按单笔流水判定后新增的字段）：
+  - `CNY` → 金额看 `cnyAmount`（人民币元）
+  - `MAGIC` → 金额看 `balanceDelta ?? amount`（魔力值；团队流水优先用带符号的 `balanceDelta`）
+  - `null` → 该行两个金额字段都缺失，金额未知
+- **充值行（`type=recharge`）的 `amount` 恒为 0**，应看 `cnyAmount`（会员镜像订单尤其如此）。
+
+其它事实：
+
+- 输出 `{ currency, transactions[], page, pageSize, total, totalPages }`，`pagination` 已展开到顶层。
+- `createdAt` 是后端按服务器本地时区写入的 ISO 字符串（不带时区偏移），CLI 原样透传、不做时区换算。
+- **零结果是正常结果**：`transactions: []`、`total: 0`、`totalPages: 0`，退出码 **0**（查询型命令不报错）。
+- 余额本身看 `moliai whoami` 的 `balance`（`GET /user/balance`），本命令只管流水明细。
+
 ### 安装与自检
 
 | 命令 | 说明 | 最小示例 |
@@ -958,8 +994,8 @@ CLI 不把它写进 `shareUrl`、不落盘、不缓存——丢失只能重新�
 | 命令 | 说明 | 最小示例 |
 |---|---|---|
 | `node list` | 列出节点（`--type` / `--name-like` / `--status` / `--group` / `--has-result` / `--no-has-result` / `--edit-mode` / `--model` / `--sort` / `--limit`，全部客户端过滤） | `moliai node list --type image --status completed` |
-| `node create` | 创建节点（`-t` 必填，`--x/--y` 必填；`-t super_resolution` 时 `--super-resolution-type` 必填；`--content` / `--edit-mode` / `--fit-mode` / `--prompt-preset` / `--layout-preset` / `--angle-preset` / `--auto-link` 可选） | `moliai node create "开场画面" -t image --x 0 --y 0` |
-| `node update` | 修改名称/坐标/文本（`--content` / `--clear-content`）/挂载素材/编辑模式/填充模式/超分类型/预设/自动链接，以及**生成参数**（`--model` / `-s, --set` / `--clear-params`）；带 `--where` 时批量改生成参数（批量模式用 `--canvas` 指定画布） | `moliai node update <nodeId> -s ratio=9:16` |
+| `node create` | 创建节点（`-t` 必填，`--x/--y` 必填；`-t super_resolution` 时 `--super-resolution-type` 必填；`--content` / `--prompt` / `--edit-mode` / `--fit-mode` / `--prompt-preset` / `--layout-preset` / `--angle-preset` / `--auto-link` 可选） | `moliai node create "开场画面" -t image --x 0 --y 0` |
+| `node update` | 修改名称/坐标/文本（`--content` / `--clear-content` / `--prompt` / `--clear-prompt`）/挂载素材/编辑模式/填充模式/超分类型/预设/自动链接，以及**生成参数**（`--model` / `-s, --set` / `--clear-params`）；带 `--where` 时批量改生成参数（批量模式用 `--canvas` 指定画布） | `moliai node update <nodeId> -s ratio=9:16` |
 | `node delete` | 删除节点：`<nodeId>` / `--where '<表达式>'` / `--ids a,b` **三选一**；`--canvas <canvasId>` 指定画布（批量模式必须用它，位置参数会被当成 nodeId）；`--dry-run` 预览，`--max-nodes` 控制选择器上限（**仅 `--where` 模式**，单节点模式传了会 `MOLIAI_ARG_INVALID`）；24 小时内可恢复 | `moliai node delete --where 'type=video&status=failed' --yes` |
 | `node show` | 输出**单个节点的完整原始字段**（零裁剪，约 50 个字段）；`--connections` 额外附带与该节点相关的连线（变体形态） | `moliai node show <nodeId> --connections` |
 | `node duplicate` | 按画布真实 id 复制子图：`<nodeId...>` / `--ids a,b` / `--where '<表达式>'` 三选一；`--offset-x` / `--offset-y` **必填**；`--connections none\|internal\|incoming\|all`；`--dry-run` 预览 | `moliai node duplicate <nodeId> --offset-x 40 --offset-y 40` |
@@ -981,6 +1017,8 @@ CLI 不把它写进 `shareUrl`、不落盘、不缓存——丢失只能重新�
 | 参数 | 取值 | 说明 |
 |---|---|---|
 | `--edit-mode <mode>` | `direct` \| `ai` | 文本/音频编辑模式。`direct`=直接编辑，**不接受上游连线**；`ai`=AI 生成，可接上游。`node create` 不传则用后端默认 `direct`，`node update` 不传则不修改 |
+| `--prompt <text>` | 任意文本 | **AI 提示词**，写入节点 `promptDraft`（与 `--content` 的正文是**两个字段**）。原样提交（允许空串），不 trim；`node update` 不传则不修改该字段 |
+| `--clear-prompt` | 布尔 | 清空 AI 提示词：提交空字符串（后端对 `null` 忽略、只有空串才真正清空）。与 `--prompt` 互斥，仅 `node update` 可用 |
 | `--fit-mode <mode>` | `cover` \| `contain` \| `fill` | 媒体填充模式（image/video 节点） |
 | `--super-resolution-type <type>` | `image` \| `video` | 超分节点的二级类型（仅 `super_resolution` 节点）。`node create -t super_resolution` **必须**提供，否则直接 `MOLIAI_ARG_INVALID`（后端无默认值，落 null 的节点网页端会抛错）；`node update` 可选，不传则不修改；节点不是 `super_resolution` 却传该参数 → `MOLIAI_ARG_INVALID` |
 | `--prompt-preset <value>` | ≤512 字符 | 生图预设风格参数，原样提交 |
@@ -990,6 +1028,18 @@ CLI 不把它写进 `shareUrl`、不落盘、不缓存——丢失只能重新�
 | `--model <modelKey>` | `provider::modelId` | 写入 `modelKey`（下一次生成使用的模型），如 `qwen-image::qwen-image-2.1`。`node update` 不传则不修改 |
 | `-s, --set <key=value>` | 可重复 | 写生成参数 `modelParams[key]`。值**优先按 JSON 解析**：`--set count=3` → 数字 `3`，`--set flag=true` → 布尔 `true`，解析失败按字符串（`--set ratio=9:16` → `"9:16"`） |
 | `--clear-params` | 布尔 | 清空该节点 `modelParams`（提交 `{}`）。与 `--set` 互斥 |
+
+**`--prompt` 与 `--content` 是两回事**（最容易混的一处）：`--content` 是文本节点的**正文**（画到画布上的文字），
+`--prompt` 是喂给模型的 **AI 提示词**（存 `promptDraft`）。要 AI 生成就该写 `--prompt`，不要拿 `--content` 存提示词。
+
+`node create` / `node update` 的**回执**都带 `promptDraft`（后端当前值；`node create` 未给 `--prompt` 时为 `null`），
+可用它确认提示词是否真的写进去了。
+
+> `node update --where`（批量改生成参数）**不支持** `--prompt` / `--clear-prompt`：批量模式只能改生成参数
+> （`--set` / `--model` / `--clear-params`），传了会 `MOLIAI_ARG_INVALID`。
+
+> `--edit-mode ai` 且本次写了非空正文、却没给提示词时，回执 `warnings` 会多一条提示——只提示、不改退出码
+> （只写正文在业务上合法，只是大概率不是你要的）。
 
 > 「建 text 节点 → 连上游」必须先把目标节点设为 `--edit-mode ai`，否则 `connection create` 会被本地规则拦住
 > （`direct` 的文本节点不接受上游连线，与网页端一致）。`node list` / `canvas show` 的节点视图也带 `editMode`，便于事先确认。
@@ -2623,6 +2673,19 @@ moliai run --where 'name~镜头-' <canvasId>
 moliai run --where 'name~镜头-' --canvas <canvasId>
 ```
 
+#### `run --dry-run` 的输出字段（`supported` / `supportedMeaning`）
+
+`--dry-run` 除了成本预估，还会输出参数契约的探测结果：
+
+| 字段 | 取值 | 含义 |
+|---|---|---|
+| `supported` | `true` / `false` / `null` | 该模型**是否配置了参数契约**（`parameterSchema`）。`false` 只表示「没配置契约、本次提交不做参数校验」，**不等于这个模型不能生成** |
+| `supportedMeaning` | 字符串 / `null` | `supported` 的人话解释，免去你自己反推：`false` → 「该模型未配置参数契约：本次提交不做参数校验（不影响能否生成）」；`null` → 「后端未返回该字段，无法判断参数契约状态」；`true` → `null`（不制造噪音） |
+
+- 预演里出现 `SCENARIO_UNRESOLVED` 属**后端预演能力限制**（它算不出该模型该走哪个场景），不代表不能生成。
+  该标记与 `supported=false` 同时出现时，`warnings` 会额外补一句说明。
+- 同理，`SCHEMA_UNREGISTERED` 也只是「本次没做契约级校验」的标记，文案里已点明**不代表不支持生成**。
+
 #### `run --explain`：看清每个参数从哪来（零写入）
 
 `--explain` 在 `--dry-run` 的基础上，额外输出**将发出的请求体（已脱敏）**与**每个参数的来源**，
@@ -2889,8 +2952,9 @@ moliai extract <text节点id> --kind scene --no-apply
 画布上该区域排满时显式失败（`MOLIAI_ARG_INVALID`），不会静默重叠落点。
 
 模型选择链：`--model` > 源节点 `modelKey` > `/user/models` 的 `llm[0]`（推断时给出 `MODEL_INFERRED` 警告）。
-计费口径是 `canvas-text`，但后端 `/billing/estimate` 的参数白名单不含该值，因此 `estimatedCost` 恒为 `null`
-并附 `ESTIMATE_UNAVAILABLE` 警告——实际扣费以后台账单为准。
+计费口径是 `canvas-text`（1 魔力/次）。后端 `/billing/estimate` 已支持该值，
+预估正常时 `estimatedCost` 为 1；若预估失败则 `estimatedCost` 为 `null` 并附 `ESTIMATE_UNAVAILABLE` 警告，
+实际扣费以后台账单为准。
 
 ### 派生（derive）
 
@@ -3773,7 +3837,7 @@ Remove-Item Env:MOLIAI_JSON_NO_ESCAPE
 | `upload` 需要 canvasId | 上传按画布鉴权，没有通用上传通道；省略时只能靠 `MOLIAI_CANVAS` 或目录绑定 |
 | `download --task` 只取首个产物 | 任务产物的字段名可能是 `mediaUrl` / `videoUrl` / `imageUrl` / `audioUrl` / `storageKey` 等，CLI 按此优先级自动识别，都没有时报 `MOLIAI_NOT_FOUND` 并列出 `result` 的实际字段；`--count > 1` 时服务端只返回一个产物地址，其余产物取不到 |
 | 没有 `canvas delete` | 需要在网页操作 |
-| 没有独立的 `balance` 命令 | 余额用 `moliai whoami` 的 `balance` 查看（来自 `GET /user/balance`，含通用/会员/冻结） |
+| 没有独立的 `balance` 命令 | 余额用 `moliai whoami` 的 `balance` 查看（来自 `GET /user/balance`，含通用/会员/冻结）；流水明细用 `moliai billing transactions` |
 | 没有 `node restore` | 删除后的恢复要按 `node delete` 输出的 `restoreHint` 自行调用接口 |
 
 ## 支持与反馈

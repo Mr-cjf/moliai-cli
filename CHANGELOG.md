@@ -4,7 +4,35 @@
 
 ## [Unreleased]
 
-（无）
+## [0.10.26] - 2026-12-08
+
+### 新增
+
+- `node create` / `node update` 支持 `--prompt <text>`（AI 提示词，写入 `promptDraft`；与 `--content` 的正文
+  是两个字段）与 `--clear-prompt`（提交空串；后端对 `null` 忽略，只有空串才真正清空）。二者互斥，且只在
+  单节点模式有效——`node update --where` 批量模式传了即 `MOLIAI_ARG_INVALID`。
+- `billing transactions`：查询本人魔力值交易台账（`GET /user/transactions`，只读零扣费）。
+  `--page` **从 1 起**（与 `task list --page` 的 0 起不同）、`--page-size` 缺省 20（后端无上限）、
+  `--type` 传 `all` 等同不过滤（`cancelled` / `shadow` 恒被后端排除）、`--from` / `--to` 含当天。
+  输出 `{ currency, transactions[], page, pageSize, total, totalPages }`；**顶层 `currency` 是页级判定**，
+  每行单位看新增的 `amountUnit`（`CNY` → `cnyAmount`，`MAGIC` → `balanceDelta ?? amount`，`null` → 未知）。
+- `run --dry-run` 输出新增 `supportedMeaning`：`supported` 的人话解释，消除「`supported=false` 等于不能生成」
+  的误解。`false` → 未配置参数契约、本次不做参数校验；`true` → `null`（不制造噪音）；`null` → 后端未返回该字段。
+
+### 变更
+
+- **破坏性**：`node create` / `node update` 输出新增 `promptDraft`（`string | null`）：create 时为本次提交值
+  （未给 `--prompt` 为 `null`）；update 时为**后端当前值**（本次未提交该字段时回填，便于核对清空/写入结果）。
+- **破坏性**：`run --dry-run` 输出新增 `supportedMeaning`（`string | null`），既有字段与语义均未改变。
+- 后端 `/billing/estimate` 的参数白名单新增 `canvas-text`（画布文本任务预演可用，见下「修复」）。
+  CLI 侧不需要改动调用方式，`extract` 的 `ESTIMATE_UNAVAILABLE` 文案同步更正，不再声称白名单不含该值。
+
+### 修复
+
+- 文本任务 `--dry-run` 的预估口径从 `text`（5 魔力）改为 `canvas-text`（1 魔力），与实扣同档
+  （此前预估恒为实扣的 5 倍）。
+- `--edit-mode ai` 且写了非空正文、但没给 `--prompt` 时补一条 warning（说明 AI 提示词为空），
+  不改变退出码与写入行为。
 
 ## [0.10.25] - 2026-12-07
 

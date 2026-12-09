@@ -2,7 +2,7 @@
 name: moliai-cli-skill
 description: 通过 moliai CLI 调用 MoliAi 能力：命令速查、成本安全规则（run 前必须先 --dry-run 看 estimatedCost）、写操作预演前后对照（--dry-run --diff）、参数校验与 400 可选值处理、破坏性操作确认、批量任务汇总通知、长任务轮询与错误信封解析。
 metadata:
-  version: "0.10.26"
+  version: "0.10.27"
 ---
 
 # MoliAi CLI Skill
@@ -101,7 +101,7 @@ metadata:
 | 建节点 | `moliai node create "<名>" -t image --x 0 --y 0`（`-t super_resolution` 必须加 `--super-resolution-type image\|video`） |
 | 看节点完整字段 | `moliai node show <nodeId> [--connections]`（零裁剪；`node list` 是 12 字段精简视图，`content` / `modelParams` / `voiceState` 只在 `node show` 里有） |
 | 复制节点 | `moliai node duplicate <nodeId...> --offset-x 40 --offset-y 40 --dry-run` → 去掉 `--dry-run`（**偏移必填**；媒体不复制只引用；不支持的类型报 `MOLIAI_UNSUPPORTED`） |
-| 加入资产中心 | `moliai node add-to-assets <nodeId...> --folder <folderId>`（voice/audio 必填 `--folder`；image/video 可不传=未归档；**旧链路无幂等，重复执行会重复建资产**；有失败组退出码 6） |
+| 加入资产中心 | `moliai node add-to-assets <nodeId...> --folder <folderId>`（**`--folder` 一律必填**，所有类型含 `--dry-run`；**旧链路无幂等，重复执行会重复建资产**；有失败组退出码 6） |
 | 资产中心：查资产 | `moliai asset list --type character`（`--type` 必填，7 类；`--folder`/`--unfiled`/`--all` 三选一，缺省=all 且仍**单页**；`--page` **从 1**）/ `moliai asset get <assetId> --type character`（看 `mediaOptions[]` 再选媒体） |
 | 资产中心：共享素材（只读） | `moliai folder list --scope shared` → 用返回的 `folderId`（真实目录 id，不是 `sharedFolderId`）→ `moliai asset list --type character --scope shared --folder <folderId>` / `moliai asset get <assetId> --type character --scope shared`。`--scope personal\|shared` 缺省 personal；shared 下 `--unfiled`/`--media-type` 是 `MOLIAI_UNSUPPORTED`、`--keyword` 仅自由创作；详情响应缺 `sourceScope` 说明后端未支持，**不会退回 personal** |
 | 资产中心：改名/搬夹 | `moliai asset update <assetId> --type <t> --folder <folderId>` 或 `--unfiled`（至少一项；只改原资产，不是复制） |
@@ -111,6 +111,7 @@ metadata:
 | 历史：查项目记录 | `moliai history list --project <projectId> [--type image\|video\|audio\|voice]`（`--page` **从 0**；只含已写历史记录，≠ 全部 task 结果） |
 | 历史：加回画布 | `moliai history add-to-canvas <recordId> --canvas <c>`（同项目可跨画布；voice 记录只导成普通 audio 试听，不绑音色） |
 | 查资产夹（拿 folderId） | `moliai folder list`（默认缩进成树；`--flat` 平铺、`--show-deleted` 含已删除）；输出 5 字段 `id`/`name`/`parentId`/`depth`/`sortOrder`。`--scope shared` 列他人共享目录：每项带 `folderId`（真实目录 id，`asset list --scope shared --folder` 必须用它）/ `sharedFolderId`（共享关系 id，仅共享根有值）/ owner / team 字段；`--show-deleted` 在 shared 下不支持，`assetScope`/`complete` 标识来源与完整性 |
+| 新建资产夹（拿 folderId） | `moliai folder create "<名称>"` → 读 `data.folderId`（**写操作**：无 `--dry-run`/`--yes`、不自动重试；`--parent <folderId>` 建子目录，不支持按名称找父；名称 trim 后非空且 ≤191 字符；同层同名 400→`MOLIAI_ARG_INVALID`、层级 >3 层 422→本命令转 `MOLIAI_ARG_INVALID`、父夹不存在 404；回执缺 `success=true`/`folder` 时报「创建结果未知」，先 `folder list` 核对再决定，**不要直接重试**） |
 | 音色：读（零扣费） | `moliai voice catalog --scope owned --keyword <kw>`（拿 `selectionKey`）/ `moliai voice state <voice节点>` / `moliai voice capabilities <voice节点>`（看当前模型允许的参数） |
 | 音色：绑定（零扣费、同步） | `moliai voice apply <voice节点> --selection-key <key>`（无任务、不等待、不扣费；`--dry-run` 只校验并展示将要绑定的音色，不发写请求） |
 | 音色：生成（**扣费**，须用户同意） | `moliai voice design <节点> --preview-text "<5–200 字>" --prompt "<音色描述>" --dry-run` → 确认后去掉 `--dry-run --max-cost <n>`；克隆 `voice clone <节点> --reference-audio <url>` 或 `--context-node <audio 节点>` + `--text "这是用于克隆音色的一段测试文本，长度需要超过六十三个可朗读字符的下限，所以这里写得长一些，并且标点和空白都不计入可朗读字符的数量，请务必超过下限。"`；合成 `voice tts <节点> --text "<台词>"` |
@@ -481,8 +482,10 @@ CLI 报 `MOLIAI_CONFLICT`（退出码 9），**不自动重发**。CLI 只做一
 1. **分流按节点类型，不是按参数**：`voice` / `audio` → `asset-exports`（新链路）；`image` / `video` /
    `depth_capture` / `super_resolution(video)` → `quick-add`（旧链路）；其余（`text` / `panorama_image` /
    `portrait_texture` / `three_view` / `nine_grid` / `video_synthesis` / `super_resolution(image)`）不支持。
-2. **`--folder` 必填性分链路**：含 voice/audio 时**必填**（缺了本地直接 `MOLIAI_ARG_INVALID`）——**先 `moliai folder list` 拿 folderId**，
-   不要猜 id 或复用别的账号的 id；纯 image/video 批次可不传，表示**未归档**——不要一律加 `--folder`，也不要一律省。
+2. **`--folder` 一律必填**（所有节点类型，含 `--dry-run`）：缺了或空串本地直接 `MOLIAI_ARG_INVALID`，
+   且在画布查询与任何写请求之前判定。**先 `moliai folder list` 拿 folderId**，不要猜 id 或复用别的账号的 id；
+   账号下没有合适目录时用 `moliai folder create <name>` 新建，取返回的 `data.folderId`（详见「查资产夹 / 新建资产夹」）。
+   **没有「不传 = 未归档」这条路径**，也不要尝试绕过。
 3. `--asset-type` **只在 quick-add 链路有效且必填**（含 image/video 节点的批次缺了就 `MOLIAI_ARG_INVALID`），
    整批单值且必须与节点媒体类型匹配（`character`/`location`/`item` → image 节点，`video` → video 类节点；
    不匹配 → `MOLIAI_ARG_INVALID`）。**不存在「省略类别只写自由创作」的用法**——要那类资产请直接用
@@ -497,9 +500,25 @@ CLI 报 `MOLIAI_CONFLICT`（退出码 9），**不自动重发**。CLI 只做一
    是判断「是否全部成功」的唯一机器可读字段（`--fields` 过滤时别漏掉它）。**有失败组时退出码是 6（`MOLIAI_TASK_FAILED`）**，
    但 `ok: true`、结果仍完整输出——汇报时按 `allGroupsSucceeded` / `failed` / `groups[].error` 说，不要说「全部成功」。
 6. **旧链路（quick-add）没有幂等键**：同一命令重复执行会**重复创建资产**。不要重试；要补做先 `moliai node list` 核对。
+   quick-add 返回的 `groups[].assets[]` 有**两个 id**：`id` 是自由创作（free-creation）资产 id，只能用于 free-creation 自身；
+   **要后续操作资产（改名 / 搬夹 / 入画布 / 删）一律用 `assets[].assetId`**（typed 资产 id，`asset get` / `asset update` /
+   `asset delete` 都传它）。`assetId` 为 `null` 表示本次没创建 typed 资产（没传 `--asset-type`），不要拿 `id` 代替。
 7. 不支持的类型是**整批拒绝**（`MOLIAI_UNSUPPORTED`，列出 `[{nodeId,nodeType,reason}]`，零写请求），
    不是「跳过这个、继续其它」。去掉这些节点再执行。
 8. 先 `--dry-run`：链路 A 显示 `capability`（`canExport` / `defaultName` 等），链路 B 显示分组计划，均不发写请求。
+   `--dry-run` **同样要求 `--folder`**——预演也要反映真实调用形态。
+9. **没有可用目录时先建，再归档**（不要跳过目录、也不要猜 id）：
+
+   ```bash
+   moliai folder list                              # 有合适目录就直接用它的 folderId
+   moliai folder create "本集素材"                 # 没有就建一个（写操作）
+   moliai folder create "主角" --parent <folderId> # 需要子目录时
+   # 检查 ok === true，读 data.folderId
+   moliai node add-to-assets <nodeId> --folder <data.folderId> --asset-type character
+   ```
+
+   `folder create` 回执不是 `success:true` + 有效 `folder` 时一律报「创建结果未知」，**不伪造 folderId、不自动重发**；
+   先 `moliai folder list` 核对是否已经建出来。
 
 ## 资产中心（`asset`）与历史记录（`history`）
 
@@ -553,18 +572,49 @@ CLI 报 `MOLIAI_CONFLICT`（退出码 9），**不自动重发**。CLI 只做一
    `superResolutionType` 确认，`null` 的超分节点会被拒）；`mediaUrl` 非空；
    `status` 不能是 `uploading`/`generating`。源节点的 `mediaUrl` 会作为 `referenceImages` 提交。
 3. **`panorama` 的 taskType 是 `panorama_image`**（其余三个是 `image`）；模型只允许
-   `tencent::gpt-image-2` / `openai::gpt-image-2` / `framefly::gpt-image-2`，其它模型本地即拒。
+   `tencent::gpt-image-2` / `openai::gpt-image-2` / `framefly::gpt-image-2` /
+   `tencent::gpt-image-2-5` / `tencent::gpt-image-2-6`，其它模型本地即拒。
 4. **`--run` 必须给 `--model`**（新节点没有可继承的 `modelKey`）；给了 `--model` 也会写进节点 `modelKey`。
 5. **没有幂等键**：建节点与建连线后端都不支持幂等，重复执行会产生重复节点/重复连线，需要手工清理
    （`moliai node delete <id> --yes` / `moliai connection delete --ids <id> --yes`）。
    `--client-request-id` / `--operation-id` 只作用于最后的 `/generate` 提交。
 6. 部分模型必须显式尺寸：`qwen-image-2.1` 不给 `aspectRatio` 会 `UNSUPPORTED_IMAGE_SIZE`，
    用 `--set aspectRatio=1:1`（它只支持 `1:1` / `16:9` / `9:16` / `4:3` / `3:4` / `16:10`，且只有 1K）。
-   `tencent::gpt-image-2` 的 `2:1` 只有 4K 有映射（panorama 就是这条）。
+   panorama 的 `aspectRatio` **固定为 `21:9`**：后端提交时**无条件**覆写
+   （`CanvasGenerateSubmitService.PANORAMA_ASPECT_RATIO = "21:9"`）。`21:9` 是上面 5 条线路
+   **唯一共同支持**的比例——`2:1` 只在 `gpt-image-2` 三条线路上存在，在
+   `tencent::gpt-image-2-5` / `tencent::gpt-image-2-6` 上不可用（它们只声明 `21:9`）。
+   因此 `--run`（含 `--dry-run --run`）时显式传非 `21:9` 的值（如 `--set aspectRatio=2:1`）
+   会被 CLI 本地拒绝：`MOLIAI_ARG_INVALID`（退出码 2），文案
+   「panorama 的 aspectRatio 固定为 21:9」，hint 提示删除该 `--set` 或改为 `21:9`；
+   纯 `--dry-run` / `--explain` 不拦，不传则不报错，后端补 `21:9`。
+   注意 `21:9` 是横版、`9:21` 是竖版，不可混用。
 7. 三个 image 场景的预设（`layoutPreset`/`anglePreset`/`promptPreset`）会随请求提交，是后端认可的
    内容来源，因此**可以不给 `--prompt`**。
-8. 报价：`--dry-run --run` 的 `estimatedCost` 与真实扣费同口径（panorama 计入后端注入的 `2:1`/`4K`；
-   实测 `tencent::gpt-image-2` + `4K` 全景图约 **11 魔力值**，`qwen-image-2.1` 1K 约 **0.5**）。
+8. 报价：`--dry-run --run` 会先做一次预演（prepare，不建节点、不提交、不扣费）再报价，
+   因此 `estimatedCost` 与真实扣费同口径，
+   参数也与真实提交完全一致（含后端补齐的 quality/resolution 等）。
+   实测 `tencent::gpt-image-2` + 4K 全景图约 **11 魔力值**，`tencent::gpt-image-2-6` + 4K 约 **0.75**，
+   `qwen-image-2.1` 1K 约 **0.5**。
+9. **`--set` 的取值在预演之后做参数契约校验**：不在模型合法档位内 → `MOLIAI_ARG_INVALID`（退出码 2）
+   并列出可选档位；不存在的参数名同样被拒。走到这一步就不会产生报价、更不会提交，所以不必担心扣费。
+   反例是 `--set quality=abc` 会被立刻拦下；正例如 `--set quality=max` 正常报价。
+   这条校验只覆盖会真正预演的路径（`--dry-run --run` / 真实 `--run`）——纯 `--dry-run` 与 `--explain` 不做预演，
+   因此也不做档位校验，只输出请求体预览。
+   例外：后端会强制覆写的参数改由 CLI 提前拦——`panorama` 的 `aspectRatio` 固定 `21:9`，
+   `--run`（含 `--dry-run --run`）时显式传非 `21:9` 会被本地直接拒绝（`MOLIAI_ARG_INVALID`，退出码 2，见第 6 条）；
+   纯 `--dry-run` / `--explain` 不拦，不传则不报错，后端补 `21:9`。
+10. **`--run` 的预检前移**：建节点之前依次完成 panorama 比例拦截、模型可见性、显式 `--set` 校验、
+    参考素材装配、`prepare` 预检、参数契约校验、报价、预算闸门、余额预检，**预检拒绝时不新增节点或连线**。
+    `--dry-run --run` 走同一段参考素材装配 / `prepare` / 契约校验 / 报价，但停在报价后输出并返回，
+    不做 `--max-cost` 闸门与余额预检。它同样不单独跑「模型可见性」与「显式 `--set` 档位」这两道提前校验，
+    但同样的判定会在预演之后的参数契约校验里执行（模型可见性是其中第一步），
+    所以非法模型/档位仍会被拦，差别只在时机（一次 `POST prepare` 之后）与模型 key 口径（用归一化后的 key）。
+    覆盖范围是「预检能发现的失败」（参数归一化冲突、模型无 schema 仅告警、能力缺失告警、超预算、余额不足）；
+    **不覆盖**节点锁冲突、真实预扣失败、Worker 执行失败、预检后状态变化。建节点与建连线是两次独立 POST、
+    都没有幂等键，建节点成功而建连线失败仍可能留下孤立节点，需 `node delete <id> --yes` 清理。
+    另：`--dry-run --run` 是「不建节点、不建连线、不提交任务、不扣费」，**不是零写入**（源素材元数据缺失时
+    `reference-media/prepare` 会登记一次 `media_objects`）。
 
 ## 超分（`derive super-resolution`：图片 / 视频）
 

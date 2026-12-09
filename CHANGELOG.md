@@ -4,6 +4,56 @@
 
 ## [Unreleased]
 
+（无）
+
+## [0.10.27] - 2026-12-09
+
+### 新增
+
+- `node add-to-assets` 的 quick-add 回执 `groups[].assets[]` 新增 `assetId` 字段（**向后兼容的纯新增**）：
+  它是 typed 资产主键（`global_characters` / `global_locations` / `global_items` / `global_videos` /
+  `global_audios` 的 id），也是 `asset get` / `asset update` / `asset delete` 使用的标识；
+  原有 `id` 保持不变，语义是**自由创作（free-creation）资产 id**，只能用于 free-creation 自身。
+  此前 CLI 只能拿到 free-creation id，无法直接接着操作刚创建的 typed 资产。
+  未指定 `--asset-type`（纯 free-creation）时 `assetId` 为 `null`，属预期。
+- `folder create <name> [--parent <folderId>]`：新建资产夹（`POST /api/asset-hub/folders`，**写操作**）。
+  返回平铺的 `data.folderId`（直接可喂给 `node add-to-assets --folder`）与完整 `data.folder`
+  （字段与 `folder list` 的 personal 条目一致）。名称 trim 后非空且 ≤191 字符（本地校验，不满足不发请求）；
+  `--parent` 只接受 folderId，不支持按名称找父；省略 `--parent` 时显式发送 `parentId: null`。
+  无 `--dry-run` / `--yes`；`sideEffect: true` 且不自动重试。回执非 `success: true` + 有效 `folder`
+  时报「创建结果未知」（`MOLIAI_INTERNAL_ERROR`），不伪造 folderId、不自动重发。
+  层级超限（后端 422）**仅在本命令**转成 `MOLIAI_ARG_INVALID`；同层同名（后端 400）沿用既有 400 映射。
+- `derive panorama` 的本地模型白名单补齐 `tencent::gpt-image-2-5`（腾讯 OG Image 2.5）与
+  `tencent::gpt-image-2-6`（腾讯 OG Image 2.6），白名单由 3 条线路扩到 5 条，
+  与后端 `CanvasGenerateSubmitService` 认可集合一致；此前这两条线路已在后端被接受，
+  但 CLI 在本地即报 `MOLIAI_ARG_INVALID` 拒绝。
+
+### 变更
+
+- **兼容性变化（行为收紧）**：`node add-to-assets` 的 `--folder <folderId>` 由「链路 A 必填 / 链路 B 可选」
+  改为**一律必填**，`--dry-run` 同样受约束；缺失或空串时 `MOLIAI_ARG_INVALID`（退出码 2），
+  且校验位置移到 action 入口——在画布查询、能力查询与任何写请求之前判定，不会再出现
+  「资产已写入却才报错」。原本「不传 = 未归档」的 quick-add 用法不再可用（`--allow-unfiled` 之类开关**有意不提供**）。
+  同时删除 dry-run 与成功后输出里那条「未指定 --folder = 未归档」的 warning。
+  **后端契约未变**（quick-add 仍接受省略 `folderId`），本次只是 CLI 侧收紧。
+- 文档措辞统一：`derive panorama` 的固定比例一直是 `21:9`（后端
+  `CanvasGenerateSubmitService.PANORAMA_ASPECT_RATIO = "21:9"`），文档里曾把它误写成 `2:1`。
+  `21:9` 是 panorama 白名单 5 条线路（含 `tencent::gpt-image-2-5` / `tencent::gpt-image-2-6`）
+  **唯一共同支持**的比例；`2:1` 只存在于 `gpt-image-2` 三条线路，在新线路上不存在。
+- `derive panorama` / `three-view` / `nine-grid` / `portrait-texture` 的 `--run` 改为**预检前移**：
+  在创建节点之前完成 panorama 比例拦截、模型可见性校验、显式 `--set` 参数校验、参考素材装配、
+  `prepare` 预检、参数契约校验、报价、`--max-cost` 预算闸门与余额预检。**预检拒绝时不再产生节点或连线**
+  （此前是先建节点/连线再预检，校验失败会留下需要手工清理的节点）。
+  覆盖范围仅限预检能发现的失败（参数归一化冲突、模型无 `parameterSchema`、能力缺失告警、超预算、余额不足）；
+  **不覆盖**节点锁冲突、真实预扣失败、Worker 执行失败，以及预检之后状态变化。建节点与建连线是两次独立 POST、
+  均无幂等键——建节点成功而建连线失败仍可能留下一个孤立节点。
+- `--run`（含 `--dry-run --run`）时 `panorama` 显式传非 `21:9` 的 `aspectRatio`（如 `--set aspectRatio=2:1`）现在直接报
+  `MOLIAI_ARG_INVALID`（退出码 2），文案「panorama 的 aspectRatio 固定为 21:9」，
+  hint 提示删除该 `--set` 或改为 `--set aspectRatio=21:9`；纯 `--dry-run` / `--explain` 不拦，
+  不传 `aspectRatio` 不报错，后端会补 `21:9`。
+- 文档措辞更正：`--dry-run --run` 的描述由「零写入」改为「不建节点、不建连线、不提交任务、不扣费」
+  ——源素材元数据缺失时 `reference-media/prepare` 仍会登记一次 `media_objects`。
+
 ## [0.10.26] - 2026-12-08
 
 ### 新增
@@ -1107,7 +1157,7 @@
     校验源节点 → 建目标节点（带预设字段）→ 建 `manual` 连线 → 可选 `--run` 提交生成 → 轮询
   - 源节点限 `image`，或 `super_resolution`（`superResolutionType=image`）；`mediaUrl` 非空；
     `status` 不能是 `uploading`/`generating`；`mediaUrl` 会作为 `referenceImages` 传给生成
-  - `panorama`：target `nodeType=panorama_image`，节点预设 `modelParams={aspectRatio:"2:1",resolution:"4k"}` +
+  - `panorama`：target `nodeType=panorama_image`，节点预设 `modelParams={aspectRatio:"21:9",resolution:"4k"}` +
     `panoramaPreviewMode=false`，生成 `taskType=panorama_image`；模型限
     `tencent::gpt-image-2` / `openai::gpt-image-2` / `framefly::gpt-image-2`（与后端白名单一致，本地先拦）
   - `three-view` / `nine-grid` / `portrait-texture`：target `three_view` / `nine_grid` / `portrait_texture`，
@@ -1115,7 +1165,7 @@
     生成 `taskType=image`
   - 新增 `--set <key=value>` 透传生成参数（可重复，值按 JSON 解析）：`qwen-image-2.1` 等模型必须显式给
     `aspectRatio`，否则 worker 报 `UNSUPPORTED_IMAGE_SIZE`
-  - `--dry-run --run` 的 `estimatedCost` 与真实扣费同口径：panorama 会把后端注入的 `aspectRatio=2:1`、
+  - `--dry-run --run` 的 `estimatedCost` 与真实扣费同口径：panorama 会把后端注入的 `aspectRatio=21:9`、
     `resolution=4K` 计入报价（不带这两项会低估，实测 3 vs 11）
   - 输出统一为 `scene` / `sourceNodeId` / `nodeId` / `nodeType` / `connectionId` / `canvasVersion` /
     `preset` / `run`，新增 `DERIVE_PRESET_OUTPUT_FIELDS` 并登记到 `OUTPUT_FIELDS_REGISTRY`

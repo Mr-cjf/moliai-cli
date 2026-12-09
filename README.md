@@ -19,10 +19,10 @@
 1. 判断我的系统（Windows / macOS / Linux）和架构
 2. 执行对应的一键安装命令：
    - macOS / Linux：
-     curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.26/install.sh | sh
+     curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.27/install.sh | sh
    - Windows PowerShell：
-     irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.26/install-boot.ps1 | iex
-3. 验证安装：moliai --version（应为 0.10.26）、moliai doctor（看 healthy 是否为 true）
+     irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.27/install-boot.ps1 | iex
+3. 验证安装：moliai --version（应为 0.10.27）、moliai doctor（看 healthy 是否为 true）
 4. 安装 Agent Skill：moliai setup --agent all，然后 moliai setup --check 确认
 5. 把登录命令原样给我，由我本人执行（不要向我要 API KEY，也不要把它写进任何文件或对话）：
    moliai login key --base-url https://dance.aidancevid.com/api
@@ -45,7 +45,7 @@
 | 情况 | 怎么做 |
 |---|---|
 | 有 AI 编程工具（Claude Code / Codex / DSH） | 复制上面那段话给它 |
-| 没有 AI 工具，用命令行 | `curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.26/install.sh \| sh`（Windows 用 `irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.26/install-boot.ps1 \| iex`） |
+| 没有 AI 工具，用命令行 | `curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.27/install.sh \| sh`（Windows 用 `irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.27/install-boot.ps1 \| iex`） |
 | 想自己控制 | 从 [Releases](https://github.com/Mr-cjf/moliai-cli/releases) 手动下载 |
 
 ---
@@ -63,13 +63,13 @@
 macOS / Linux：
 
 ```bash
-curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.26/install.sh | sh
+curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.27/install.sh | sh
 ```
 
 Windows PowerShell：
 
 ```powershell
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.26/install-boot.ps1 | iex
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.27/install-boot.ps1 | iex
 ```
 
 脚本会：识别平台 → 从 Releases 下载对应二进制 → 校验 SHA256 → 安装到 `~/.local/bin`（Windows 为 `%USERPROFILE%\bin`）→ 处理 PATH → 执行 `moliai --version` 验证。
@@ -80,20 +80,20 @@ irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.26/install-boot
 > **Windows PowerShell 中文乱码**：如遇中文输出乱码，先执行
 > `[Console]::OutputEncoding = [Text.Encoding]::UTF8`（只影响当前会话，无需改任何代码或配置）。
 
-可用环境变量覆盖：`MOLIAI_VERSION`（默认 `v0.10.26`）、`MOLIAI_INSTALL_DIR`。
+可用环境变量覆盖：`MOLIAI_VERSION`（默认 `v0.10.27`）、`MOLIAI_INSTALL_DIR`。
 
 不想直接管道执行，可以先下载审查：
 
 ```bash
 # macOS / Linux
-curl -fsSLO https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.26/install.sh
+curl -fsSLO https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.27/install.sh
 less install.sh        # 看完再执行
 sh install.sh
 ```
 
 ```powershell
 # Windows
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.26/install.ps1 -OutFile install.ps1
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.27/install.ps1 -OutFile install.ps1
 notepad install.ps1    # 看完再执行
 .\install.ps1
 ```
@@ -148,10 +148,10 @@ moliai --version
 
 ```bash
 # macOS / Linux
-curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.26/install.sh | sh
+curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.27/install.sh | sh
 
 # Windows PowerShell（必须用 install-boot.ps1，不要 install.ps1 | iex）
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.26/install-boot.ps1 | iex
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.27/install-boot.ps1 | iex
 ```
 
 包名是 `@moliai/cli`，安装后命令名是 `moliai`；等它将来真正发布到 npm 后，这条路线才需要 Node.js ≥ 20。
@@ -999,7 +999,7 @@ CLI 不把它写进 `shareUrl`、不落盘、不缓存——丢失只能重新�
 | `node delete` | 删除节点：`<nodeId>` / `--where '<表达式>'` / `--ids a,b` **三选一**；`--canvas <canvasId>` 指定画布（批量模式必须用它，位置参数会被当成 nodeId）；`--dry-run` 预览，`--max-nodes` 控制选择器上限（**仅 `--where` 模式**，单节点模式传了会 `MOLIAI_ARG_INVALID`）；24 小时内可恢复 | `moliai node delete --where 'type=video&status=failed' --yes` |
 | `node show` | 输出**单个节点的完整原始字段**（零裁剪，约 50 个字段）；`--connections` 额外附带与该节点相关的连线（变体形态） | `moliai node show <nodeId> --connections` |
 | `node duplicate` | 按画布真实 id 复制子图：`<nodeId...>` / `--ids a,b` / `--where '<表达式>'` 三选一；`--offset-x` / `--offset-y` **必填**；`--connections none\|internal\|incoming\|all`；`--dry-run` 预览 | `moliai node duplicate <nodeId> --offset-x 40 --offset-y 40` |
-| `node add-to-assets` | 把节点加入资产中心：`voice`/`audio` 走 `asset-exports`（幂等 + 轮询），`image`/`video`/`depth_capture`/`super_resolution(video)` 走 `quick-add` | `moliai node add-to-assets <nodeId> --folder <folderId>` |
+| `node add-to-assets` | 把节点加入资产中心：`voice`/`audio` 走 `asset-exports`（幂等 + 轮询），`image`/`video`/`depth_capture`/`super_resolution(video)` 走 `quick-add`；**`--folder` 必填**（所有类型，含 `--dry-run`） | `moliai node add-to-assets <nodeId> --folder <folderId>` |
 | `node repair-media-dimensions` | **写操作**：批量补齐节点缺失的 `mediaWidth`/`mediaHeight`（宽高由 CLI 以 HTTP Range 读容器头探测：视频 mp4/mov、图片 png/jpeg/webp），只补缺失值、不覆盖已有宽高；`--where` / `--ids` 限定范围，`--dry-run` 看计划，`--client-request-id <id>` 指定幂等键（缺省自动生成 UUID v4；重试同一批修复时复用，多批提交会派生 `-b<批次号>` 后缀以获得逐批幂等回放）；非 dry-run **且存在待修复节点**时必须加 `--yes`（无待修复节点时不要求，退出码 0） | `moliai node repair-media-dimensions <canvasId> --dry-run` |
 
 **`node repair-media-dimensions` 的输出语义**：顶层 `noop=true` 当且仅当 `candidates=0`——此时没有任何写请求
@@ -1313,21 +1313,21 @@ moliai node duplicate --where 'type=image&group=第01集' --offset-x 200 --offse
 | `super_resolution`（`image`）/ `text` / `panorama_image` / `portrait_texture` / `three_view` / `nine_grid` / `video_synthesis` | **不支持** | — |
 
 ```bash
-# 链路 A（voice / audio）：--folder 必填（folderId 用 moliai folder list 查看）
+# --folder 一律必填（所有节点类型、含 --dry-run）：资产必须归档到某个资产夹
+# 没有目录时先建：moliai folder create "我的素材" → 取 data.folderId
+moliai folder list                  # 已有目录的 folderId
 moliai node add-to-assets <voiceNodeId> --folder <folderId>
 moliai node add-to-assets <audioNodeId> --folder <folderId> --name "旁白-第01集" --description "第一集旁白"
-
-# 链路 B（image / video …）：--folder 可选，不传 = 未归档
-moliai node add-to-assets <imageNodeId> --asset-type character
+moliai node add-to-assets <imageNodeId> --folder <folderId> --asset-type character
 moliai node add-to-assets <videoNodeId> --folder <folderId> --asset-type video
 
-# 预演：链路 A 显示能力探测结果，链路 B 显示分组计划，都不发写请求
+# 预演：链路 A 显示能力探测结果，链路 B 显示分组计划，都不发写请求（--folder 同样必填）
 moliai node add-to-assets <nodeId> --folder <folderId> --dry-run
 ```
 
 | 参数 | 适用链路 | 说明 |
 |---|---|---|
-| `--folder <folderId>` | A **必填** / B 可选 | 链路 A 的 `folderId` 是必填字段（资产必须归档）；链路 B 不传表示**未归档**。批次同时含两类节点时按此规则分别判定。folderId 用 `moliai folder list` 查看（见「素材 → `folder list`」） |
+| `--folder <folderId>` | **A / B 均必填（`--dry-run` 同样必填）** | 资产必须归档到某个资产夹，没有「不传 = 未归档」这条路径（缺失或空串 → `MOLIAI_ARG_INVALID`，在画布查询与任何写请求之前判定）。folderId 用 `moliai folder list` 查看，或 `moliai folder create <name>` 新建后取返回的 `data.folderId`（见「素材 → `folder create`」） |
 | `--asset-type <type>` | 仅 B | `character` / `location` / `item` / `video` / `audio`；**整批单值、含 quick-add 节点时必填**（缺失 → `MOLIAI_ARG_INVALID`；后端同样 400 `ASSET_TYPE_REQUIRED`），且必须与节点媒体类型匹配（`character`/`location`/`item` → image 节点，`video` → video 类节点，不匹配 → `MOLIAI_ARG_INVALID`）；链路 A 的资产类型由节点类型决定，指定会报错 |
 | `--name <name>` | 仅 A | 且**只能单节点**；不传用能力探测返回的默认名（`sourceSummary.name`） |
 | `--description <text>` | 仅 A | ≤2000 码点；链路 B 没有描述字段 |
@@ -1351,6 +1351,19 @@ moliai node add-to-assets <nodeId> --folder <folderId> --dry-run
 
 - 输出 `{ canvasId, requested, succeeded, failed, notAttempted, allGroupsSucceeded, groups[] }`，逐组给出 `route` / `assetType` /
   `nodeIds` / `ok` / `attempted` / `status` / `asset`（链路 A）/ `assets[]`（链路 B）/ `error`
+- **链路 B 的 `assets[]` 有两个 id，别混用**：`assets[].id` 是**自由创作（free-creation）资产 id**，只能用于 free-creation 自身；
+  `assets[].assetId` 是 **typed 资产 id**（character / location / item / video / audio），`asset get` / `asset update` /
+  `asset delete` 都传它。只有 quick-add 带 `--asset-type` 时才有 typed 资产，为 `null` 表示本次没有 typed 资产（不伪造）
+  （`assetId` 与 `asset list --type <t>` 里的 `assetId` 是同一个值，可用来核对）
+
+  ```json
+  {
+    "route": "quick-add", "assetType": "character", "nodeIds": ["n1"], "ok": true, "attempted": true,
+    "assets": [
+      { "id": "<free-creation 资产 id>", "assetId": "<typed 资产 id>", "mediaId": "…", "mediaUrl": "…", "folderId": "…" }
+    ]
+  }
+  ```
 - `failed` = **确实发过写请求但失败**的节点数；`notAttempted` = 能力探测判定「当前不可导出」
   （如 `MEDIA_NOT_READY`）而**没有发写请求**的节点数——两者不要混着汇报
 - **`allGroupsSucceeded` 是判断「是否全部成功」的唯一机器可读字段**：仅当 `failed === 0`、
@@ -2449,6 +2462,7 @@ moliai history add-to-canvas <recordId> --canvas <canvasId> --x 100 --y 200 --na
 | `download --watermark-text <文本>` | 下载后**本地**叠加文字水印（需 ffmpeg） | `moliai download <nodeId> --watermark-text "© 我的水印"` |
 | `download --watermark-image <路径>` | 下载后**本地**叠加图片水印（需 ffmpeg） | `moliai download <nodeId> --watermark-image ./logo.png` |
 | `folder list` | 列出资产夹（资产中心文件夹），拿到 `node add-to-assets --folder` 需要的 `folderId`；默认按层级缩进成树 | `moliai folder list` |
+| `folder create` | **新建**资产夹（写操作），返回可直接使用的 `data.folderId`；`--parent` 指定父夹（省略＝一级目录） | `moliai folder create "角色素材"` |
 
 > `download` 的选项只有：`--task <taskId>`、`-o/--out <dir>`、`--force`，以及四个水印选项（`--watermark-text` / `--watermark-image` / `--watermark-position` / `--watermark-opacity`）。画布走位置参数或 `MOLIAI_CANVAS`/目录绑定（没有 `--canvasId`）；输出目录用 `-o/--out`（没有 `--output <dir>`）；水印字号与颜色固定（没有 `--watermark-fontsize` / `--watermark-color`）。
 >
@@ -2467,8 +2481,9 @@ moliai history add-to-canvas <recordId> --canvas <canvasId> --x 100 --y 200 --na
 
 #### `folder list`：列资产夹（拿 `--folder` 需要的 folderId）
 
-`node add-to-assets` 的 voice / audio 链路（asset-exports）**必须**传 `--folder <folderId>`，
-共享素材入画布同样需要真实 `folderId`，这个命令就是拿到 folderId 的入口：
+`node add-to-assets` 的 **所有**节点类型（asset-exports 与 quick-add，含 `--dry-run`）都**必须**传
+`--folder <folderId>`，共享素材入画布同样需要真实 `folderId`，这个命令就是拿到 folderId 的入口
+（没有可用目录时用 `folder create` 新建，见下一节）：
 
 ```bash
 moliai folder list                  # 默认按层级缩进成树（personal）
@@ -2546,6 +2561,41 @@ moliai folder list --scope shared   # 他人共享给我的目录及其授权子
 > 因此**每次 personal 非空输出都带**同一条条件式说明：
 > `该接口仅在账号下没有任何资产夹时自动创建「默认资产」根夹（后端行为）；本次只做查询，若你已有资产夹则不会发生写入`。
 > 空列表（理论上不会出现）不带这条说明。它不是错误，也不会改变退出码。shared 端点不触发懒创建。
+
+#### `folder create`：新建资产夹（写操作）
+
+`node add-to-assets` 的 `--folder` 是必填的，账号下没有合适目录时用它建一个：
+
+```bash
+moliai folder create "角色素材"                          # 一级目录
+moliai folder create "主角" --parent <folderId>          # 子目录（--parent 只接受 folderId）
+```
+
+| 参数 | 说明 |
+|---|---|
+| `<name>` | 必填。trim 后不能为空，最长 191 个字符（与后端 `VARCHAR(191)` 同口径，本地先校验，不满足**不发请求**） |
+| `--parent <folderId>` | 父目录 id，省略＝建一级目录（请求体显式发 `parentId: null`）。只接受已有资产夹的 `folderId`，**不支持按名称找父目录**；显式传空串是 `MOLIAI_ARG_INVALID`，不是「一级目录」 |
+
+- **没有 `--dry-run`、没有 `--yes`**：显式 `create` 即表达意图；传 `--dry-run` 按未知参数报 `MOLIAI_ARG_INVALID`（退出码 2）。
+- 请求 `POST /asset-hub/folders`，`sideEffect: true`，**写请求不自动重试**（重发会建出第二个同名目录）。
+- 后端约束（原样透传后端 code 与 message）：同层同名 → 400 `MOLIAI_ARG_INVALID`；父目录不存在 → 404；
+  层级超过 3 层 → 422，CLI **仅对本命令**把它转成 `MOLIAI_ARG_INVALID`（换浅一层的父目录即可，不按内部错误处理）。
+- 输出（`data.folderId` 平铺，直接喂给 `--folder`；`folder` 的字段与 `folder list` 的 personal 条目完全一致）：
+
+```json
+{
+  "ok": true,
+  "command": "folder create",
+  "data": {
+    "folderId": "fld-2",
+    "folder": { "id": "fld-2", "name": "角色素材", "parentId": null, "depth": 1, "sortOrder": 2 }
+  }
+}
+```
+
+- 成功回执必须 `success === true` 且 `folder` 含 `id` / `name` / `depth` / `sortOrder`；否则报 `MOLIAI_INTERNAL_ERROR`，
+  提示「创建结果未知」，**不伪造 folderId、不自动重发**——先 `moliai folder list` 核对是否已经建出来。
+- 本章「素材」里的 `folder list` 仍是只读查询；`folder` 组现在只有这两个子命令。
 
 ### 资产中心（asset）
 
@@ -2638,7 +2688,7 @@ moliai asset add-to-canvas <assetId> --type character --appearance <appearanceId
 #### 资产中心没有提供的操作
 
 - 没有 `asset move` / `asset rename` 别名：搬目录、改名分别用 `asset update --folder` / `--name`。
-- 没有永久删除、批量删除、资产夹写命令；资产夹只读用 `moliai folder list`。
+- 没有永久删除、批量删除；**资产夹的新建用 `moliai folder create`**，查询用 `moliai folder list`（改名 / 移动 / 删除目录均无命令）。
 - 每个命令只作用于 `--type` 指定的那一类资产，不会跨类型批量执行。
 
 ### 生成
@@ -2977,6 +3027,36 @@ moliai extract <text节点id> --kind scene --no-apply
 `derive list` 输出 `scenes[]`（`scene` / `supported` / `command` / `endpoint` / `note`）+ `supportedCount` / `totalCount`；
 未支持的场景给出原因与替代方案（多数可用 `moliai run` 间接实现）。
 
+`--set` 的值会在预演（`prepare`）之后、报价之前做参数契约校验：不在模型合法档位内的值直接报 `MOLIAI_ARG_INVALID`（退出码 2）
+并列出可用档位，不会走到报价或提交；完全不存在的参数名同样被拒。模型没有 `parameterSchema` 时只给 warning、不阻断。
+例外是后端会强制覆写的参数——`panorama` 的 `aspectRatio` 固定为 `21:9`：`--run`（含 `--dry-run --run`）时
+显式传非 `21:9` 的值（如 `--set aspectRatio=2:1`）会被本地直接拒绝，文案为
+`panorama 的 aspectRatio 固定为 21:9；收到 --set aspectRatio=<值>。`（`MOLIAI_ARG_INVALID`，退出码 2，
+hint：删除该 `--set`，或改为 `--set aspectRatio=21:9`；后端会强制使用 `21:9`，其他比例无法生效）。
+纯 `--dry-run`（不带 `--run`）与 `--explain` 不拦；不传 `aspectRatio` 不报错，后端提交时会补 `21:9`。
+
+**预设图场景的 `--run` 预检前移**（`panorama` / `three-view` / `nine-grid` / `portrait-texture`）：
+创建节点之前就完成下列检查，**预检拒绝时不新增节点或连线**——
+后端参数归一化冲突（含上面这类强制覆写参数的冲突）、模型无 `parameterSchema`（仅告警、不阻断）、
+能力缺失告警、报价超 `--max-cost` 预算、余额不足。执行顺序为：
+解析选项 → panorama 比例拦截 → 读取画布 / 解析源节点 / 计算位置 → 模型可见性校验
+→ 显式 `--set` 参数校验 → 参考素材装配 → position 预检（`prepare`，不建节点）
+→ 参数契约校验（含后端归一化结果）→ 报价；此后分两条路：
+纯 `--run` 继续 `--max-cost` 闸门 → 余额预检 → 建节点 → 建连线 → 提交（带 `targetNodeId`）；
+`--dry-run --run` 在同一位置输出预演结果并返回，不建节点、不做闸门与余额预检；
+它也不单独跑「模型可见性」与「显式 `--set` 档位」这两道提前校验，但同样的判定在预演之后的
+参数契约校验里仍会执行（模型可见性就是那条校验的第一步），所以非法模型/非法档位依然会被拦下——
+差别只在校验发生在一次 `POST prepare` 之后，且模型以预演返回的归一化 key 为准。
+
+预检**不覆盖**运行期失败：节点锁冲突、真实预扣失败、Worker 执行失败，以及预检之后状态发生变化的情况。
+建节点与建连线是两次独立 POST，且都没有幂等键——建节点成功、建连线失败仍可能留下一个孤立节点，
+此时需要 `node delete <id> --yes` 清理。
+
+不带 `--run` 时语义不变：只建节点与建连线，不 `prepare`、不报价、不查余额、不提交、不扣费。
+`--explain` 仍是预览语义。
+`video-continuation` / `depth-capture` / `super-resolution` 仍走各自的预建节点流程
+（它们的目标是 `mediaUrl` 为空的占位节点，或结果回写到指定 `targetNodeId`，不适用上面的坐标目标预检）。
+
 ```bash
 # 深度动作捕捉：默认只创建节点（零扣费），--run 才提交生成
 moliai derive depth-capture <video节点> --resolution 480p --dry-run
@@ -3087,7 +3167,7 @@ moliai derive video-continuation <video节点> \
 
 | 场景 | nodeType | 默认节点名 | 节点预设字段 | 生成 taskType |
 |---|---|---|---|---|
-| `panorama` | `panorama_image` | `720° 全景图` | `modelParams={aspectRatio:"2:1",resolution:"4k"}`、`panoramaPreviewMode=false` | `panorama_image` |
+| `panorama` | `panorama_image` | `720° 全景图` | `modelParams={aspectRatio:"21:9",resolution:"4k"}`、`panoramaPreviewMode=false` | `panorama_image` |
 | `three-view` | `three_view` | `角色三视图` | `layoutPreset="画面版式:三视图"` | `image` |
 | `nine-grid` | `nine_grid` | `多机位九宫格` | `anglePreset="机位视角:九宫格"` | `image` |
 | `portrait-texture` | `portrait_texture` | `人像质感调节` | `promptPreset="人景融合:自然融合;光影融合:自然匹配;皮肤:自然肤质;纹理:自然纹理;锐度:标准清晰"` | `image` |
@@ -3118,14 +3198,29 @@ moliai derive nine-grid <image节点> --model qwen-image::qwen-image-2.1 --set a
 - **`--run` 必须给 `--model`**：新节点上没有可继承的 `modelKey`，CLI 不猜默认模型。
   给了 `--model` 时也会写进节点 `modelKey`，后续可用 `moliai run` 直接重跑。
 - **panorama 模型白名单**（后端硬编码，CLI 本地同样拦）：`tencent::gpt-image-2` /
-  `openai::gpt-image-2` / `framefly::gpt-image-2`；其它模型 → `MOLIAI_ARG_INVALID`
-  （后端报 `PANORAMA_MODEL_UNSUPPORTED`）。后端提交时还会强制 `aspectRatio=2:1` 并补 `resolution=4K`。
+  `openai::gpt-image-2` / `framefly::gpt-image-2` / `tencent::gpt-image-2-5` /
+  `tencent::gpt-image-2-6`；其它模型 → `MOLIAI_ARG_INVALID`
+  （后端报 `PANORAMA_MODEL_UNSUPPORTED`）。后端提交时会**无条件**把 `aspectRatio` 覆写为 `21:9`
+  （`CanvasGenerateSubmitService.PANORAMA_ASPECT_RATIO`）并补 `resolution=4K`。
+  **`21:9` 是这 5 条线路唯一共同支持的比例**：`2:1` 只存在于 `gpt-image-2` 的三条线路，
+  在 `tencent::gpt-image-2-5` / `tencent::gpt-image-2-6` 上不可用（只声明 `21:9`）。
+  因此 `--run`（含 `--dry-run --run`）时若显式传 `--set aspectRatio=<非 21:9>`，CLI 在本地直接拒绝
+  （`MOLIAI_ARG_INVALID`，退出码 2，文案「panorama 的 aspectRatio 固定为 21:9」），避免节点记录与真实生成不一致；
+  纯 `--dry-run` / `--explain` 不拦，不传 `aspectRatio` 也不报错，由后端补 `21:9`。
+  注意 `21:9` 是横版，`9:21` 是竖版，不可混用。
 - **`--set <key=value>`** 透传生成参数（可重复，值按 JSON 解析）。部分模型（如 `qwen-image-2.1`）
   没有显式尺寸会直接失败（`UNSUPPORTED_IMAGE_SIZE`），此时需要 `--set aspectRatio=1:1`；
   各模型支持的比值/分辨率见 `moliai model list` 与网页端参数面板。
 - 三个 image 场景把预设（`layoutPreset`/`anglePreset`/`promptPreset`）随生成请求一起提交，
   后端把它们作为内容来源，因此**可以不给 `--prompt`**；给了就原样作为提示词。
-- `--dry-run --run` 的 `estimatedCost` 与真实扣费同口径（panorama 会把后端注入的 `2:1`/`4K` 计入报价）。
+- `--dry-run --run` 会先做一次**预演**（`generations/prepare`：不建节点、不建连线、不提交任务、不扣费）
+  再报价，所以 `estimatedCost` 与真实扣费同口径，`runParameters` 就是将要提交的完整参数
+  （含后端强制注入的 `21:9` 与补齐的 `resolution`，以及受管模型补的 `quality` 等）。
+  注意预演前会先解析参考素材（同一段 `reference-media/prepare` 逻辑，真实提交也走它）——
+  不建节点、不建连线、不提交任务、不扣费；仅当源素材元数据缺失时该接口会登记一次 `media_objects`
+  （所以这是「不建节点/不提交/不扣费」，不是「零写入」）。
+- 纯 `--dry-run`（不带 `--run`）**不做任何预演**：只读一次画布详情用于解析源节点与坐标，
+  然后输出将要发出的请求体，不调 `generations/prepare`、不调 `/billing/estimate`。
 - 后端无 `panoramaEnabled` 字段（该标记由前端按 nodeType 派生），CLI 不下发；CLI 只写
   `panoramaPreviewMode`（后端可空布尔，`null` = 不修改）。
 

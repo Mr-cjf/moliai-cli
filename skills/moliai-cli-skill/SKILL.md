@@ -2,7 +2,7 @@
 name: moliai-cli-skill
 description: 通过 moliai CLI 调用 MoliAi 能力：命令速查、成本安全规则（run 前必须先 --dry-run 看 estimatedCost）、写操作预演前后对照（--dry-run --diff）、参数校验与 400 可选值处理、破坏性操作确认、批量任务汇总通知、长任务轮询与错误信封解析。
 metadata:
-  version: "0.10.27"
+  version: "0.10.28"
 ---
 
 # MoliAi CLI Skill
@@ -594,8 +594,9 @@ CLI 报 `MOLIAI_CONFLICT`（退出码 9），**不自动重发**。CLI 只做一
 8. 报价：`--dry-run --run` 会先做一次预演（prepare，不建节点、不提交、不扣费）再报价，
    因此 `estimatedCost` 与真实扣费同口径，
    参数也与真实提交完全一致（含后端补齐的 quality/resolution 等）。
-   实测 `tencent::gpt-image-2` + 4K 全景图约 **11 魔力值**，`tencent::gpt-image-2-6` + 4K 约 **0.75**，
-   `qwen-image-2.1` 1K 约 **0.5**。
+   实测 `tencent::gpt-image-2` + 4K 全景图约 **11 魔力值**；`tencent::gpt-image-2-6` + 4K
+   （默认 `quality=medium`）约 **12.5 魔力值**，`tencent::gpt-image-2-5` + 4K（同默认档）约 **5.5 魔力值**
+   （两者按后端价表的 4K/medium 档推导，非实测）；`qwen-image-2.1` 1K 约 **0.5**。
 9. **`--set` 的取值在预演之后做参数契约校验**：不在模型合法档位内 → `MOLIAI_ARG_INVALID`（退出码 2）
    并列出可选档位；不存在的参数名同样被拒。走到这一步就不会产生报价、更不会提交，所以不必担心扣费。
    反例是 `--set quality=abc` 会被立刻拦下；正例如 `--set quality=max` 正常报价。

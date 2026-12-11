@@ -6,6 +6,45 @@
 
 （无）
 
+## [0.10.28] - 2026-12-10
+
+### 新增
+
+- `derive panorama` 的模型白名单新增 `tencent::gpt-image-2-5`（腾讯 OG Image 2.5，画幅 `21:9`）：
+  与 `tencent::gpt-image-2-6` 一样可用于全景图，白名单由 4 条线路扩到 5 条。
+
+### 修复
+
+- **无 action 的命令组裸执行不再报 `(outputHelp)` 占位符、也不再吞掉帮助**：`login` / `account` /
+  `node` / `task` / `canvas` / `derive` / `asset` / `folder` / `history` / `voice` 这类只挂子命令、
+  自身没有 action 的命令组，只敲组名（如 `moliai login`）时 Commander 走 `outputHelp` 兜底路径：
+  它抛出的 `message` 只有占位符 `(outputHelp)`，而帮助正文交给 `help({ error: true })` 的 `writeErr` 后
+  并未真正落到 stderr。旧版把这条占位符当普通参数错误映射，用户既拿不到可读报错、也看不到该组帮助。
+  现在按 `error.code === 'commander.help'` 单独分支处理：保留 Commander 写入 stderr 的该组帮助正文，
+  信封 `message` 换成可读的「缺少子命令：xxx」，并补 `hint`（`执行 moliai <组名> --help 查看可用子命令`）
+  与 `details.availableSubcommands`；拿不到子命令清单时退回通用文案，占位符一律不再外泄。
+  其余参数错误仍走既有 `localizeCommanderError` 的中文化规则。
+- `derive panorama` 的本地模型白名单补齐 `tencent::gpt-image-2-6`（与后端 `CanvasGenerateSubmitService`
+  的白名单一致）。此前该线路已在后端被接受，但 CLI 在本地就报 `MOLIAI_ARG_INVALID` 拒绝，
+  用户无法通过 CLI 用腾讯 OG Image 2.6 生成全景图。
+- `derive panorama` 的预设画幅由 `2:1` 改为 `21:9`：腾讯官方 OG 能力表只有 `21:9`（没有 `2:1`），
+  新节点 `modelParams` 与后端提交时注入的 `aspectRatio` 一起改，保证节点预设与实际请求一致；
+  `--dry-run --run` 的 `estimatedCost` 同步按 `21:9` 报价。
+
+### 变更
+
+- **行为变化（命令组裸执行）**：裸执行命令组时，该组帮助正文输出到 **stderr**（stdout 保持干净，
+  `--json` 与管道解析不受污染）；错误信封 `message` 由 `(outputHelp)` 变为「缺少子命令：a / b / c」，
+  `code` 仍为 `MOLIAI_ARG_INVALID`、**退出码仍为 2**。按 `message` 文本精确匹配旧占位符的脚本需要更新，
+  按 `error.code` / 退出码分支的脚本行为不变。
+
+### 文档
+
+- 修正 `docs/test-delivery-guide.md` 里「生产环境 API KEY 登录端点未部署、登录会 404」的过期描述：
+  test 与生产（`https://dance.aidancevid.com/api`）两边的 `/auth/login/api-key` 端点均已上线
+  （实测空 body 返回 400 `INVALID_PARAMS: apiKey cannot be blank`），登录报 404 只说明所连服务端的后端
+  版本过旧（需 ≥ 0.10.21），不是地址填错，也不是端点缺失。
+
 ## [0.10.27] - 2026-12-09
 
 ### 新增

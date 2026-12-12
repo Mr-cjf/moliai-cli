@@ -19,15 +19,15 @@
 1. 判断我的系统（Windows / macOS / Linux）和架构
 2. 执行对应的一键安装命令：
    - macOS / Linux：
-     curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.28/install.sh | sh
+     curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.11.0/install.sh | sh
    - Windows PowerShell：
-     irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.28/install-boot.ps1 | iex
-3. 验证安装：moliai --version（应为 0.10.28）、moliai doctor（看 healthy 是否为 true）
+     irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.11.0/install-boot.ps1 | iex
+3. 验证安装：moliai --version（应为 0.11.0）、moliai doctor（看 healthy 是否为 true）
 4. 安装 Agent Skill：moliai setup --agent all，然后 moliai setup --check 确认
-5. 把登录命令原样给我，由我本人执行（不要向我要 API KEY，也不要把它写进任何文件或对话）：
-   moliai login key --base-url https://dance.aidancevid.com/api
-   我在自己的终端里运行时它会提示我粘贴 KEY 并回车；**你不要代跑这条命令**（stdin 只能由我输入，
-   你代跑会读不到 KEY，10 秒后超时报错）
+5. 默认用浏览器授权登录，把这条命令原样给我，由我本人执行（不要向我要 API KEY，也不要把 --login key / KEY 当成默认方式）：
+   moliai login web --base-url https://dance.aidancevid.com/api
+   我运行时 CLI 会自动打开授权页（前端 https://aidancevid.com），我在网页上点「同意授权」就完成；
+   **你不要代跑这条命令**，也不要替我点「同意授权」
    这条地址就是 CLI 的内置默认（生产环境）；如果我说的服务地址不是它，以我给的为准。
 
 铁律：
@@ -47,7 +47,7 @@
 | 情况 | 怎么做 |
 |---|---|
 | 有 AI 编程工具（Claude Code / Codex / DSH） | 复制上面那段话给它 |
-| 没有 AI 工具，用命令行 | `curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.28/install.sh \| sh`（Windows 用 `irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.28/install-boot.ps1 \| iex`） |
+| 没有 AI 工具，用命令行 | `curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.11.0/install.sh \| sh`（Windows 用 `irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.11.0/install-boot.ps1 \| iex`） |
 | 想自己控制 | 从 [Releases](https://github.com/Mr-cjf/moliai-cli/releases) 手动下载 |
 
 ---
@@ -65,13 +65,13 @@
 macOS / Linux：
 
 ```bash
-curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.28/install.sh | sh
+curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.11.0/install.sh | sh
 ```
 
 Windows PowerShell：
 
 ```powershell
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.28/install-boot.ps1 | iex
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.11.0/install-boot.ps1 | iex
 ```
 
 脚本会：识别平台 → 从 Releases 下载对应二进制 → 校验 SHA256 → 安装到 `~/.local/bin`（Windows 为 `%USERPROFILE%\bin`）→ 处理 PATH → 执行 `moliai --version` 验证。
@@ -82,20 +82,20 @@ irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.28/install-boot
 > **Windows PowerShell 中文乱码**：如遇中文输出乱码，先执行
 > `[Console]::OutputEncoding = [Text.Encoding]::UTF8`（只影响当前会话，无需改任何代码或配置）。
 
-可用环境变量覆盖：`MOLIAI_VERSION`（默认 `v0.10.28`）、`MOLIAI_INSTALL_DIR`。
+可用环境变量覆盖：`MOLIAI_VERSION`（默认 `v0.11.0`）、`MOLIAI_INSTALL_DIR`。
 
 不想直接管道执行，可以先下载审查：
 
 ```bash
 # macOS / Linux
-curl -fsSLO https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.28/install.sh
+curl -fsSLO https://github.com/Mr-cjf/moliai-cli/releases/download/v0.11.0/install.sh
 less install.sh        # 看完再执行
 sh install.sh
 ```
 
 ```powershell
 # Windows
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.28/install.ps1 -OutFile install.ps1
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.11.0/install.ps1 -OutFile install.ps1
 notepad install.ps1    # 看完再执行
 .\install.ps1
 ```
@@ -150,10 +150,10 @@ moliai --version
 
 ```bash
 # macOS / Linux
-curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.28/install.sh | sh
+curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.11.0/install.sh | sh
 
 # Windows PowerShell（必须用 install-boot.ps1，不要 install.ps1 | iex）
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.28/install-boot.ps1 | iex
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.11.0/install-boot.ps1 | iex
 ```
 
 包名是 `@moliai/cli`，安装后命令名是 `moliai`；等它将来真正发布到 npm 后，这条路线才需要 Node.js ≥ 20。
@@ -250,11 +250,25 @@ CLI 映射为 `MOLIAI_VERSION_TOO_OLD`（退出码 5）：
 
 ## 登录
 
+**默认方式：浏览器授权登录（`login web`）**——在本机终端执行，CLI 会起 127.0.0.1 回调服务器并自动打开授权页，你在网页上点「同意授权」即完成：
+
+```bash
+moliai login web            # 生产（内置默认）：自动配对前端 https://aidancevid.com ↔ API https://dance.aidancevid.com/api
+moliai login web --no-open  # 不自动打开浏览器：打印授权地址，复制到任意浏览器打开（服务器 / 无图形环境）
+moliai whoami
+```
+
+- 省略 `--web-url` 时按官方配对（生产 `aidancevid.com`、测试 `test.aidancevid.com`），CLI 会打印它实际用的前端站点；自定义前端用 `--web-url <前端站点>`（也可用 `MOLIAI_WEB_URL`）
+- `login web` 只保存 token、不保存 API KEY，**不能自动续期**：token 过期后重新执行一次 `moliai login web`
+- `login web` 没有 `--account` 选项，accountId 由 token 里的 userId 决定
+
+**可选方式：KEY 登录（`login key`）**——只在打不开浏览器的环境（纯 SSH / CI / 容器）或你明确要求时才用；需要你本人从网页「API 配置 → 开发者配置」复制 KEY：
+
 ```bash
 # 交互式：运行后会提示，然后粘贴 KEY 并回车
 moliai login key --base-url "https://dance.aidancevid.com/api"
 
-# 管道式（推荐用于脚本 / CI / Agent）
+# 管道式（脚本 / CI / Agent 场景）
 "<KEY>" | moliai login key --base-url "https://dance.aidancevid.com/api"
 
 moliai whoami
@@ -575,11 +589,18 @@ moliai run <node> --model <k> --fields taskId,jobId,status,deduped
 
 ### 认证
 
+> **登录方式怎么选**：**默认 `login web`（浏览器授权登录，自动打开授权页）**——生产 `aidancevid.com` 与测试 `test.aidancevid.com`
+> 的 `/oauth/cli-authorize` 都已支持。生产官方配对是前端 `https://aidancevid.com` ↔ API `https://dance.aidancevid.com/api`，
+> 省略 `--web-url` 即用它；自定义前端用 `--web-url <前端站点>`（优先级高于 `MOLIAI_WEB_URL`）。
+> `login key`（API KEY）是**可选**方式：只在打不开浏览器的环境（纯 SSH / CI / 容器）或用户明确要求时用，它不是默认方式，也不是网页授权失败后的自动降级路径。
+> 该账号已有本地凭据时终端会先确认（默认否，最多等 180 秒）；**非交互环境（管道 / CI / Agent）必须显式 `--replace-auth`**，否则报 `MOLIAI_CONFIRM_REQUIRED`（退出码 10）。
+> **登录失败不改动已有凭据**：旧凭据原样保留（hint 会说明「原有凭据未被修改」）；同一主体用 `login key` 自动续期，多账号用 `login key --account <name>` 分开保存，不要把不同主体的凭据混在一起。
+
 | 命令 | 说明 | 最小示例 |
 |---|---|---|
-| `login key` | 用网页「开发者配置」里的 KEY 换取令牌并保存（推荐；读前会提示粘贴，非交互环境用管道） | `"<KEY>" \| moliai login key --base-url "https://dance.aidancevid.com/api"` |
+| `login key` | **可选**方式（非默认）：用网页「开发者配置」里的 KEY 换取令牌并保存；只在打不开浏览器或用户明确要求时用（读前会提示粘贴，非交互环境用管道） | `"<KEY>" \| moliai login key --base-url "https://dance.aidancevid.com/api"` |
 | `login token` | 直接粘贴一个 access token（备用路径） | `"<token>" \| moliai login token --base-url "<url>"` |
-| `login web` | 浏览器授权登录（授权码 + PKCE）：本机起回调服务器，用网页登录态换令牌。需前端授权页实现 `/oauth/cli-authorize`；不提供该页时继续用 `login key`。`--no-open` 不自动开浏览器（服务器/无图形环境） | `moliai login web --base-url "https://dance.aidancevid.com/api"` |
+| `login web` | **默认登录方式**：浏览器授权登录（授权码 + PKCE），本机起回调服务器并自动打开授权页，用网页登录态换令牌。生产 `aidancevid.com` 与测试 `test.aidancevid.com` 的 `/oauth/cli-authorize` 都已支持；省略 `--web-url` 走官方配对（生产 前端 `https://aidancevid.com` ↔ API `https://dance.aidancevid.com/api`）。`--no-open` 不自动开浏览器（服务器/无图形环境，仍等待授权） | `moliai login web` |
 | `logout` | 删除本地凭据文件（**所有环境、所有账号**，不受 `--account` / `MOLIAI_ACCOUNT` 影响）；输出删除的环境数与账号数 | `moliai logout` |
 | `env` | 列出已登录的环境、默认环境与本次实际环境 | `moliai env` |
 | `env use <url>` | 把某环境设为默认（不用重新登录） | `moliai env use "https://dance.aidancevid.com/api"` |
@@ -673,9 +694,34 @@ moliai billing transactions [--page <n>] [--page-size <n>] [--type <type>] [--fr
 | `help [command]` | 命令树；给命令名时输出该命令的帮助（等价于 `<command> --help`）；加 `--json`（仅不带命令名）输出结构化命令树 | `moliai help task` · `moliai help --json` |
 | `schema <command>` | 单条命令的结构（参数、默认值、可选值、输出字段）。也支持「命令路径 + 形态参数」查询**命令变体**（如 `moliai schema "run --where --execute"`），输出字段取该变体的真实清单 | `moliai schema "node show --connections"` |
 
-`setup` 支持 `--agent claude|codex|dsh|generic|all`、`--scope user`、`--check`、`--dry-run`、`--target-dir`，
-以及 `--upgrade`（自更新，可配合 `--repo` / `--force` / `--dry-run`）。
-`--uninstall` / `--quarantine` / `--dir` / `--set` / `--scope project` 尚未实现，使用时会明确报「不支持」。
+`setup` 支持 `--agent claude|codex|dsh|generic|all`、`--scope user|project`、`--project-root`、`--check`、`--dry-run`、`--target-dir`，
+管理面 `--uninstall`（默认隔离而非删除，可配 `--quarantine` / `--hosts` / `--keep-modified` / `--quarantine-unknown`）、
+`--restore [--batch <id>]`，以及 `--upgrade`（自更新，可配合 `--repo` / `--force` / `--dry-run`）。
+`--dir` / `--set` 仍未实现，使用时会明确报「不支持」（改用 `--target-dir <id>=<绝对路径>`）。
+
+**首次配置向导（`--onboard`）**：一条命令完成「安装/复用 skill → 可选登录 → 只读六项验收」：
+
+```bash
+moliai setup --onboard                       # 已有有效登录直接复用；否则默认网页授权登录（自动打开授权页）
+moliai setup --onboard --agent dsh           # 同上，只装给 dsh 宿主（--agent claude|codex|dsh|generic|all）
+moliai setup --onboard --no-open             # 不自动打开浏览器：授权 URL 打到 stderr，用户手动打开；仍在当前进程有界等待回调
+moliai setup --onboard --login key           # 可选：改用 API KEY 登录（KEY 只从 stdin 读，非 TTY 用管道喂入；非交互显式选 --login key 但没提供 KEY 时，在写任何文件前失败）
+moliai setup --onboard --check               # 严格只读：只检查与验收，不装 skill、不写凭据、不建画布、不发起授权
+```
+
+- 登录方式：**默认就是网页授权**（省略 `--web-url` 走官方配对：生产前端 `aidancevid.com` ↔ API `dance.aidancevid.com/api`；
+  自定义前端加 `--web-url <前端域名>`），已有有效登录则跳过登录直接复用，不重复写凭据。
+- 非 TTY / `--json` 下**同样发起网页授权**：授权 URL 走 stderr，stdout 只留一个终态结果；`--no-open` 只禁「自动打开」，
+  不改变等待行为——授权回调仍在当前进程内有界等待，不做任何后台常驻回调的承诺。
+- 显式 `--login key` 仍可用（打不开浏览器时的可选回退）：KEY 只从 stdin 读，非交互显式选 `--login key` 但没提供 KEY 时，在写任何文件前失败，不隐式读、不猜环境。
+- `--check` 严格只读：不装 skill、不写凭据、不建画布，也不发起授权。
+- 验收项固定为 `cli / skill / auth / models / projects / canvas`；「已登录但当前目录未绑定画布」是
+  `action_required`（按 `next` 执行 `moliai canvas use <canvasId>`），不会被说成未登录。
+- 卸载 / 还原的 `--dry-run` 一律零写入；人工修改或未知文件默认保留或隔离，可用 `--restore` 还原。
+
+> **发布前提示**：`--onboard` 与上述管理面 flags 随本仓库源码（`npm run build` 后 `node dist/cli.js setup ...`）一起提供；
+> 发布前安装脚本下载的旧构建可能还是旧命令树。对已安装的旧二进制，先用 `moliai setup --help` 确认是否含
+> `--onboard`：不含就继续用 `moliai setup --agent all` + `moliai login key` 的旧步骤，不要盲执行新向导命令。
 
 `update` 支持 `--check`、`--dry-run`、`--repo <owner/repo>`、`--force`；`update config --repo/--show` 管理仓库配置。
 Windows 下替换由 `.update.bat` 在 CLI 退出后完成（`replaced: false`），详见「升级（自更新）」。
@@ -2461,16 +2507,32 @@ moliai history add-to-canvas <recordId> --canvas <canvasId> --x 100 --y 200 --na
 | `upload` | 上传本地媒体到画布素材库，返回 `storageKey` 与 `mediaId`。**只上传、不建节点**：要用作参考素材，先 `node create "<名>" -t image --x 0 --y 0 --media-url <storageKey> --media-id <mediaId>` 让画布节点承载，之后 `run --ref-*` 仍传同一个 `storageKey` | `moliai upload ./cover.png <canvasId>` |
 | `download` | 下载节点或任务的产物到本地（同名默认不覆盖，`--force` 覆盖） | `moliai download <nodeId> -o ./out` |
 | `download --task <taskId>` | 按任务下载（与节点参数二选一）：自动识别 `mediaUrl` / `videoUrl` / `imageUrl` / `audioUrl` / `storageKey` 等产物字段，视频 / 图片 / 音频生成任务都适用 | `moliai download --task <taskId> -o ./out` |
+| `download --task <taskId> --all` | 按任务下载该任务**全部**产物（多产物数组 / 多字段），并与 `--task` 强制绑定；不能只传 `--all`、不能与节点参数或水印同用（都是 `MOLIAI_ARG_INVALID`）。写出下载清单 `.moliai-artifacts.json` | `moliai download --task <taskId> --all -o ./out` |
+| `download ... --resume` | 显式续传：保留 `<目标>.part` 与 `<目标>.part.json`，用 `Range` + `If-Range` 追加。**默认关闭**：不传 `--resume` 时失败仍删除半成品（旧语义不变） | `moliai download --task <taskId> --all -o ./out --resume` |
 | `download --watermark-text <文本>` | 下载后**本地**叠加文字水印（需 ffmpeg） | `moliai download <nodeId> --watermark-text "© 我的水印"` |
 | `download --watermark-image <路径>` | 下载后**本地**叠加图片水印（需 ffmpeg） | `moliai download <nodeId> --watermark-image ./logo.png` |
 | `folder list` | 列出资产夹（资产中心文件夹），拿到 `node add-to-assets --folder` 需要的 `folderId`；默认按层级缩进成树 | `moliai folder list` |
 | `folder create` | **新建**资产夹（写操作），返回可直接使用的 `data.folderId`；`--parent` 指定父夹（省略＝一级目录） | `moliai folder create "角色素材"` |
 
-> `download` 的选项只有：`--task <taskId>`、`-o/--out <dir>`、`--force`，以及四个水印选项（`--watermark-text` / `--watermark-image` / `--watermark-position` / `--watermark-opacity`）。画布走位置参数或 `MOLIAI_CANVAS`/目录绑定（没有 `--canvasId`）；输出目录用 `-o/--out`（没有 `--output <dir>`）；水印字号与颜色固定（没有 `--watermark-fontsize` / `--watermark-color`）。
+> `download` 的选项只有：`--task <taskId>`、`--all`、`-o/--out <dir>`、`--force`、`--resume`，以及四个水印选项（`--watermark-text` / `--watermark-image` / `--watermark-position` / `--watermark-opacity`）。画布走位置参数或 `MOLIAI_CANVAS`/目录绑定（没有 `--canvasId`）；输出目录用 `-o/--out`（没有 `--output <dir>`）；水印字号与颜色固定（没有 `--watermark-fontsize` / `--watermark-color`）。
 >
 > **不传 `-o` 时文件仍会写入当前工作目录**（默认行为，不是不下载）：此时信封 `warnings` 会多一条
 > `未指定 -o，文件将写入当前目录：<绝对路径>`，`--output text` 下同样多一行 `warning: 未指定 -o，…`。
 > 其它一切不变——不报错、退出码不变、`data` 结构与 `-o` 显式指定时一致。
+
+#### 多产物下载（`--all`）与显式续传（`--resume`）
+
+```bash
+moliai download --task <taskId> --all -o ./out             # 取该任务全部产物
+moliai download --task <taskId> --all -o ./out --resume    # 保留半成品，断点续传
+```
+
+- **默认行为不变**：不加 `--all` 时仍只取首个产物（`mediaUrl` > `videoUrl` > `imageUrl` > `audioUrl` > `storageKey` …），输出结构与旧版一致
+- `--all` 解析 `task.result` 里的多产物数组 / 多字段；必须与 `--task` 同用——只传 `--all`、或与节点参数、水印参数同用都是 `MOLIAI_ARG_INVALID`。无法归一的引用不静默丢弃，`warnings` 按 `字段[下标]` 逐条给出跳过原因（不打印带签名的原始地址）
+- **下载清单**：`-o` 目录内写 `.moliai-artifacts.json`（隐藏文件，格式 v2），**每个被尝试的产物一条记录**（成功 `downloaded` / 失败 `failed`），全失败也写；清单只记 storageKey、落盘路径与状态，**不含签名 URL / query / 凭据**
+- **部分失败**：成功产物与清单照常保留在磁盘，整条命令以**非 0 退出**（沿用首个失败项的错误码），`error.details` 给出 `downloaded[]` / `failures[]` / `manifestPath`；排除原因后重跑同一条 `--all`（已下载文件默认不覆盖，加 `--force` 才覆盖）
+- **续传只在 `--resume` 时启用**：保留 `<目标>.part` 与旁记录 `<目标>.part.json`（记资源身份、已知总长、强 ETag / Last-Modified），用 `Range` + `If-Range` 追加；不传 `--resume` 时保持「失败即删除半成品」的旧语义。身份不符（换了产物）、服务端没有强校验器、远端已更新等情况一律**拒绝拼接**并删掉不可信半成品，错误 hint 指向去掉 `--resume` 重新完整下载
+- **签名过期不用手工猜**：每次 `download` 都会重新 `GET /tasks/{taskId}` 解析产物地址，再用 `storageKey` 拼 CDN 直链，所以地址过期后**直接重跑同一条命令**即可拿到新地址；CLI 不做自动重试、不改写地址、不猜缓存
 
 水印细节：
 
@@ -3485,11 +3547,43 @@ moliai derive from-grid <image节点> --rows 2 --columns 2 --gap 12
 | `jobs` | 列出本地作业记录（`--active` / `--all`（=`--everywhere`）/ `--label <文本>` / `-c <canvasId>`） | `moliai jobs --active --label agent-a` |
 | `jobs show` | 单条作业完整记录，并顺带核对远端真实状态 | `moliai jobs show <jobId>` |
 | `jobs prune` | 清理已结束且超期的作业文件（默认 7 天） | `moliai jobs prune --older-than 7d` |
+| `jobs recover` | 列出**提交结果未知**的提交记录（`intents/itn_*.json`）：省略 intentId 时只列待恢复项（`pending[]` / `count` / `next`），不会联网 | `moliai jobs recover` |
+| `jobs recover <intentId>` | 核对单条记录：**只查询远端 `GET /tasks`（按记录里的 `clientRequestId`），绝不重发提交（零 POST）**。只有唯一命中才转 `accepted` 并补建旧 job；0 条 / 多条 / 查询失败一律保持 `unknown` 并给 `next` | `moliai jobs recover itn_20261212T103000_a1b2c3` |
 | `wait` | 按 jobId 分轮等待（`--max` 默认 60，上限 90；`--until done\|change\|any-failed`；`--notify` 终态通知）；`--all-active` 汇总等待所有活跃任务 | `moliai wait <jobId> --max 60` |
 | `wait --all-active` | 等待当前所有活跃任务（`queued` / `processing`）到终态，汇总输出 | `moliai wait --all-active --max 60` |
 
 > **未绑画布时**：`moliai jobs` 按当前画布过滤，目录没绑定画布会报 `MOLIAI_NOT_BOUND`（退出码 2），
 > hint 里会给出 `moliai jobs --all`（= `--everywhere`）——它跨全部画布列出作业，不需要任何绑定。
+
+#### `jobs recover`：提交结果未知时只查询、不重发
+
+`run` 在 POST `/canvases/{id}/generate` **之前**先落盘一条提交记录（`<jobs 目录>/intents/itn_*.json`）。
+若请求已发出、回执没到手时进程被杀，记录停在 `submitting`，结论就是 **unknown**。此时唯一安全动作是查询：
+
+```bash
+moliai jobs recover                      # 列出待恢复记录（不联网，只读本地文件）
+moliai jobs recover <intentId>           # 核对一条：按 clientRequestId 回查 GET /tasks
+moliai jobs recover <intentId> -c <canvasId>   # 只在指定画布范围内找这条记录
+moliai jobs recover <intentId> --take-over-stale  # 接管同机已死进程留下的陈旧 .lock（确认没别人在恢复时用）
+```
+
+状态处置（**全程零 POST，绝不自动重发提交**）：
+
+| 记录状态 | 结论 | CLI 做什么 |
+|---|---|---|
+| `prepared`（请求从未发出） | `not-submitted` | 不代为提交，提示用**同一** `--client-request-id` 重新执行 `run` |
+| `failed`（明确未生效） | `failed` | 不查询、不重发，修好后重新 `run` |
+| `submitting`（结果未知） | `unknown` → 唯一命中时 `accepted` | 按 `clientRequestId` 回查 `GET /tasks`；**唯一命中**才转 `accepted` 并补建旧 job（输出 `next: moliai wait <jobId>`） |
+| `submitting` 且 0 条 / 多条 / 查询失败 | `unknown`（保持） | 本地无法区分「仍在服务端处理」与「确实未生效」，给 `INTENT_UNMATCHED` / `INTENT_AMBIGUOUS` / `INTENT_QUERY_FAILED` 警告与 `next`，**不要据此重发** |
+| `accepted` | `accepted` | 只补缺失的 job / jobId（幂等，可重复执行；补建时给 `INTENT_JOB_BACKFILLED`） |
+
+严格匹配（不满足就**零副作用失败**，既不联网也不加锁）：
+
+- **环境**：记录里的 `baseUrl` 必须与本次实际环境一致，不一致直接拒绝（不允许跨环境接管）
+- **账户**：记录里的 `userId` 必须与本次实际账号一致；`account.source=none` 或 `userId=null` 表示**没有身份绑定**，不能当成「任意账号都能接管」，直接拒绝
+- **画布 / 节点**：记录绑定 `canvasId` / `nodeId`，恢复只在记录所属的画布范围内进行（`-c` 只缩小查找范围，不会把记录改到别的画布）
+- **并发**：靠 `.lock` + digest 乐观检查，后到者显式报冲突；不会两条记录互相覆盖
+- **旧 jobs 兼容**：`jobs recover` 补建的是**旧格式 job 记录**（`~/.moliai/jobs/`），恢复后 `jobs show` / `wait` / `download --task` 立刻可用；`jobs` 列表只用 `warnings` 暴露待恢复记录，**不改既有输出字段**，旧版本写下的 job 文件照常读取
 
 `--all-active` 的口径：
 
@@ -3932,7 +4026,7 @@ Remove-Item Env:MOLIAI_JSON_NO_ESCAPE
 | 限制 | 说明 |
 |---|---|
 | `upload` 需要 canvasId | 上传按画布鉴权，没有通用上传通道；省略时只能靠 `MOLIAI_CANVAS` 或目录绑定 |
-| `download --task` 只取首个产物 | 任务产物的字段名可能是 `mediaUrl` / `videoUrl` / `imageUrl` / `audioUrl` / `storageKey` 等，CLI 按此优先级自动识别，都没有时报 `MOLIAI_NOT_FOUND` 并列出 `result` 的实际字段；`--count > 1` 时服务端只返回一个产物地址，其余产物取不到 |
+| `download --task` 默认只取首个产物 | 不传 `--all` 时仍是最小改动行为：任务产物的字段名可能是 `mediaUrl` / `videoUrl` / `imageUrl` / `audioUrl` / `storageKey` 等，CLI 按此优先级自动识别首个，都没有时报 `MOLIAI_NOT_FOUND` 并列出 `result` 的实际字段。**要多产物用 `download --task <id> --all`**（见「多产物下载与显式续传」）：它解析 `result` 里的多产物数组 / 多字段，写 `.moliai-artifacts.json` 清单，部分失败非 0 但保留成功产物；仍有引用认不出时按 `warnings` 里的 `字段[下标]` 逐条跳过 |
 | 没有 `canvas delete` | 需要在网页操作 |
 | 没有独立的 `balance` 命令 | 余额用 `moliai whoami` 的 `balance` 查看（来自 `GET /user/balance`，含通用/会员/冻结）；流水明细用 `moliai billing transactions` |
 | 没有 `node restore` | 删除后的恢复要按 `node delete` 输出的 `restoreHint` 自行调用接口 |

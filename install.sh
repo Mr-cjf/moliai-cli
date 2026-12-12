@@ -3,16 +3,16 @@
 # MoliAi CLI 一键安装脚本（macOS / Linux）
 #
 # 用法：
-#   curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.28/install.sh | sh
+#   curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.11.0/install.sh | sh
 #
 # 可用环境变量覆盖：
-#   MOLIAI_VERSION      版本号，默认 v0.10.28（形如 v0.10.28，含 v 前缀）
+#   MOLIAI_VERSION      版本号，默认 v0.11.0（形如 v0.11.0，含 v 前缀）
 #   MOLIAI_INSTALL_DIR  安装目录，默认 $HOME/.local/bin（不可写时用 $HOME/bin）
 #
 set -eu
 
 REPO="Mr-cjf/moliai-cli"
-VERSION="${MOLIAI_VERSION:-v0.10.28}"
+VERSION="${MOLIAI_VERSION:-v0.11.0}"
 BINARY=""
 TMP_DIR=""
 
@@ -223,6 +223,49 @@ else
   fi
 fi
 
+# ---------------------------------------------------------------- 能力探测
+# 安装完成后用绝对路径读 setup --help：父进程 PATH 尚未刷新，不能靠命令名解析。
+# 帮助正文里也会出现 --onboard，所以只认选项列（行首缩进 + 独立选项）。
+ONBOARD_OPTION_RE='^[[:space:]][[:space:]]+(-[A-Za-z], )?--onboard([[:space:]=,]|$)'
+
+has_onboard_option() {
+  # $1 = `setup --help` 的输出文件
+  grep -qE "$ONBOARD_OPTION_RE" "$1" 2>/dev/null
+}
+
+print_next_steps() {
+  # $1 = yes / no（探测成功且 help 里确实有独立 --onboard 才是 yes）
+  if [ "$1" = "yes" ]; then
+    printf '   首次配置（当前二进制支持 --onboard，一条命令完成装 skill / 登录 / 只读验收）：\n'
+    printf '     moliai setup --onboard --agent <宿主> --login web   # 推荐：浏览器授权登录，自动打开授权页（<宿主> 按实际宿主选；dsh / claude / codex 只是示例，不是默认值）\n'
+    printf '     moliai setup --onboard --check                      # 严格只读：只验收，不写 skill / 凭据 / 画布\n'
+    printf '     moliai setup --onboard --agent <宿主> --login key   # 可选：改用 API KEY（从 stdin 输入；不打开浏览器）\n'
+    printf '   说明：--login web 默认走官方配对（前端 https://aidancevid.com ↔ API https://dance.aidancevid.com/api），浏览器里点「同意授权」即可；\n'
+    printf '         服务器 / 无图形环境请在本机终端执行，脚本不会替你登录、不会打开浏览器、不会建画布\n'
+    printf '   帮助：moliai setup --help\n\n'
+  else
+    printf '   下一步（当前二进制不支持 --onboard，按旧命令树执行）：\n'
+    printf '     moliai setup --agent all --dry-run   # 先看计划，不落盘\n'
+    printf '     moliai setup --agent all             # 安装 Skill\n'
+    printf '     moliai login web --web-url https://aidancevid.com --base-url https://dance.aidancevid.com/api   # 推荐：浏览器授权登录（会打开授权页；老版本要显式给前端站点）\n'
+    printf '     moliai status                        # 验收：authenticated / connectivity.ok\n'
+    printf '   说明：也可用 API KEY（可选，不是默认方式）：moliai login key --base-url "<你的 API 网关地址>"，KEY 由你自己输入到 stdin\n'
+    printf '   帮助：moliai setup --help\n\n'
+  fi
+}
+
+print_probe_failed() {
+  # $1 = 退出码；$2 = 帮助输出首行（可空）
+  printf '\n[注意] 能力探测失败：`%s setup --help` 退出码 %s\n' "$INSTALL_DIR/moliai" "$1"
+  if [ -n "${2:-}" ]; then
+    printf '       %s\n' "$2"
+  fi
+  printf '       安装本身已完成（--version 已通过），但没有确认当前二进制是否支持 --onboard\n'
+  printf '       请手动执行：moliai setup --help\n'
+  printf '       有 --onboard 就用：moliai setup --onboard --agent <宿主> --login web   # 默认：浏览器授权登录（<宿主> 按实际宿主选）\n'
+  printf '       没有就按旧步骤：moliai setup --agent all，再 moliai login web --web-url https://aidancevid.com --base-url https://dance.aidancevid.com/api\n\n'
+}
+
 # ---------------------------------------------------------------- 版本验证
 
 printf '==> 验证安装 ...\n'
@@ -230,5 +273,23 @@ verify_output=$("$INSTALL_DIR/moliai" --version 2>&1) || die "执行 moliai --ve
 
 printf '\n'
 ok "安装完成，版本：$verify_output"
-printf '   下一步：moliai login key --base-url "<你的 API 网关地址>"\n'
-printf '   帮助：moliai help\n\n'
+
+# 绝对路径探测：父进程 PATH 可能还没刷新
+HELP_FILE="$TMP_DIR/setup-help.txt"
+probe_exit=0
+if "$INSTALL_DIR/moliai" setup --help >"$HELP_FILE" 2>&1; then
+  probe_exit=0
+else
+  probe_exit=$?
+fi
+
+if [ "$probe_exit" -eq 0 ]; then
+  if has_onboard_option "$HELP_FILE"; then
+    print_next_steps yes
+  else
+    print_next_steps no
+  fi
+else
+  probe_first_line=$(head -n 1 "$HELP_FILE" 2>/dev/null || true)
+  print_probe_failed "$probe_exit" "$probe_first_line"
+fi

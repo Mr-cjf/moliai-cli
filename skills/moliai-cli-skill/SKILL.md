@@ -2,7 +2,7 @@
 name: moliai-cli-skill
 description: 通过 moliai CLI 调用 MoliAi 能力：命令速查、成本安全规则（run 前必须先 --dry-run 看 estimatedCost）、写操作预演前后对照（--dry-run --diff）、参数校验与 400 可选值处理、破坏性操作确认、批量任务汇总通知、长任务轮询与错误信封解析。
 metadata:
-  version: "0.10.28"
+  version: "0.11.0"
 ---
 
 # MoliAi CLI Skill
@@ -13,8 +13,10 @@ metadata:
 
 - `moliai status` 确认 `authenticated` 与 `baseUrl`；`moliai whoami` 确认身份。
 - **多环境（测试/生产）时用 `moliai env` 确认当前环境**：`data.current` 是本次实际会用的环境（已含 `--base-url` / `MOLIAI_BASE_URL` 覆盖），`data.default` 是默认环境；两者可能不同。环境不对时先问用户，不要自己切。
-- 未登录先登录：`moliai login key --base-url <url>` 只从 stdin 读 KEY（等同账号全权限，不要写进日志或 shell 历史）。**交互式那条必须由用户在本机终端执行**（会提示粘贴）；只有用户主动给出 KEY 时才用管道代跑 `printf %s "<KEY>" | moliai login key --base-url <url>`。裸跑且 stdin 无数据会在 10 秒后超时报错（不会永久挂起）。
-- 浏览器授权登录（`login web`）需要本机能开浏览器；服务器/无图形环境加 `--no-open`（只打印授权地址，回调服务器照常起、仍等待授权，**不是**只打印就退出）。`--web-url` 要填**前端站点**（如 `https://aidancevid.com`），填成 API 网关（`.../api`）时授权页会 404 JSON——CLI 会先给 ⚠️ 提示但不阻止。
+- **未登录先走默认的浏览器授权登录**：让用户在本机终端执行 `moliai login web`（生产省略 `--web-url` 走官方配对：前端 `https://aidancevid.com` ↔ API `https://dance.aidancevid.com/api`）；CLI 会起本机回调服务器并自动打开授权页，用户点「同意授权」即完成。不要替用户打开浏览器、不要替用户点确认。
+- 服务器/无图形环境加 `--no-open`（只禁「自动打开浏览器」，授权地址打到 stderr 交由用户手动打开，回调仍在**当前进程**内有界等待，**不是**只打印就退出，也不要承诺后台常驻回调）。`--web-url` 要填**前端站点**（如 `https://aidancevid.com`），填成 API 网关（`.../api`）时授权页只会 404 JSON——CLI 的 auth-target 校验会**明确拒绝**这种域名并提示改用官方 Web 站点，官方配对固定为前端 `aidancevid.com` ↔ API `dance.aidancevid.com/api`。
+  **现状**：网页授权页生产 `aidancevid.com` 与测试 `test.aidancevid.com` 都已支持，默认就用 `login web`，**不要一上来就提示用户「用 KEY」**。KEY 只是可选方式（见下一条）：`moliai login key --base-url <url>` 只从 stdin 读 KEY（等同账号全权限，不要写进日志或 shell 历史），只有用户主动给出 KEY 时才用管道代跑 `printf %s "<KEY>" | moliai login key --base-url <url>`；交互式那条必须由用户在本机终端执行，裸跑且 stdin 无数据会在 10 秒后超时报错（不会永久挂起）。
+  该账号已有本地凭据时终端会先确认（默认否，非交互环境必须加 `--replace-auth`，否则退出码 10）；**登录失败不改动已有凭据**（同一主体用 `login key` 续期，多账号用 `login key --account <name>` 分开保存）。
 - 所有命令输出 JSON 信封：成功 `{ ok: true, command, data, warnings, traceId }`，失败 `{ ok: false, error: { code, message, hint, details }, traceId, traceIdSource }`。失败信息在 stderr。
 - Windows 下 JSON 里的中文会被转义成 `\uXXXX`（纯 ASCII，保证 PowerShell 5.1 的 `ConvertFrom-Json` 可用；解析后自动还原）。要用 jq / PS7 / 直接读文件时设 `MOLIAI_JSON_NO_ESCAPE=1` 关闭转义；非法取值报 `MOLIAI_ARG_INVALID`（不会静默忽略）。
 - 失败信封的 `traceId` 是**服务端** traceId（`traceIdSource: "server"`）；网络错误与纯本地错误为 `null` + `"local"`。stderr 另有一行可直接复制的 `错误 traceId: ...`。
@@ -30,7 +32,7 @@ metadata:
 | 单次调用临时换环境 | 任意命令加 `--base-url <url>` |
 
 - 每个 `baseUrl` 一份独立令牌，登录新环境不覆盖旧环境
-- `MOLIAI_NOT_BOUND` + hint 指向 `moliai login key --base-url <url>` = 该环境没登录过，让用户提供该环境的 KEY，**不要**复用别的环境的凭据
+- `MOLIAI_NOT_BOUND` + hint 指向登录命令 = 该环境没登录过：先让用户执行 `moliai login web`（默认网页授权，官方配对补齐前端站点）；确认本机打不开浏览器再用 `moliai login key --base-url <url>` 的 KEY 方式，**不要**复用别的环境的凭据
 - `moliai logout` 会删掉**所有环境、所有账号**（`--account` / `MOLIAI_ACCOUNT` 只影响本次调用用哪个账号，拦不住它）；只想清一个环境用 `moliai env remove <url>`（该环境有多个账号时加 `--yes`）、单个账号用 `moliai account remove <标识> --yes`，且需用户同意。**`logout` 只删 `credentials.json`**：`~/.moliai/jobs/`（作业记录）、`~/.moliai/pending/`、`~/.moliai/config.json` 与目录绑定都还在；要彻底清理须由用户手动删整个配置目录
 - 全局 `--account` 对 `login` 保存的 `accountId` 无效：保存的 `accountId` 由新 token 的 `userId` 决定；只有 `login key --account <name>` 才影响账号命名
 
@@ -65,6 +67,28 @@ metadata:
 - 指定的账号匹配不到时**直接失败**（`MOLIAI_ARG_INVALID`），`details.available` 列出可用账号，不会静默换成默认账号。唯一例外：`moliai account list --account <写错的值>` 仍返回 `ok: true`，只多一条 warning 给出可用账号（诊断命令不该因为参数写错就看不见列表）。
 - `MOLIAI_TOKEN` 与 `MOLIAI_ACCOUNT` 互斥：同时设置报 `MOLIAI_ARG_INVALID`（直接给的令牌无法对应本地账号）。
 - **凭据文件并发写是安全的**：读-改-写 + 原子替换，不会写坏另一个会话的写入，所以并行会话可以放心各写各的。
+
+## 首次配置（`setup --onboard`）
+
+新版本才有 `--onboard`：先跑 `moliai setup --help` 确认命令树里出现 `--onboard`，再使用；没有就退回
+`moliai setup --agent all` + `moliai login web`（老二进制要显式给前端站点：`moliai login web --web-url https://aidancevid.com --base-url https://dance.aidancevid.com/api`）。
+
+| 目的 | 命令 |
+|---|---|
+| 装 skill + 复用登录 + 六项验收（**默认网页授权**，会自动打开授权页） | `moliai setup --onboard` |
+| 同上，只装给某一类宿主（`--agent claude\|codex\|dsh\|generic\|all`） | `moliai setup --onboard --agent dsh` |
+| 不自动打开浏览器：授权 URL 打到 stderr 由用户手动打开，CLI 仍在当前进程有界等待回调 | `moliai setup --onboard --no-open` |
+| 可选：KEY 登录（只在用户明确要求 / 打不开浏览器时；KEY 只走 stdin，别贴进对话） | `moliai setup --onboard --agent <宿主> --login key` |
+| 自定义前端站点授权（省略 `--web-url` 走官方配对：前端 `https://aidancevid.com` ↔ API `https://dance.aidancevid.com/api`） | `moliai setup --onboard --login web --web-url <前端域名>` |
+| 严格只读验收（不装 skill、不写凭据、不建画布、不发起授权） | `moliai setup --onboard --check` |
+| 卸载预览 / 卸载 / 还原隔离批次 | `moliai setup --uninstall --dry-run` / `moliai setup --uninstall` / `moliai setup --restore` |
+
+- 验收六项 `cli / skill / auth / models / projects / canvas`；`canvas=action_required` 是「已登录但当前目录未绑定画布」，
+  按 `next` 执行 `moliai canvas use <canvasId>`，**不要**自动建画布。
+- 登录语义：已有有效登录**直接复用**；没有则**默认发起网页授权**，不需要 `--login web`。非 TTY / `--json` 下同样发起，
+  授权 URL 走 stderr、stdout 只留一个终态。`--no-open` 只禁自动打开，不改变等待行为（当前进程内有界等待回调）。
+- 显式 `--login key` 仍可选：KEY 只从 stdin 读，非交互显式选它但没提供 KEY 时，在写任何文件前失败；`login web` 覆盖已有凭据用 `--replace-auth`，`setup --onboard` 用 `--yes`。
+- 安装后要重启宿主会话新 skill 才生效；把 `setup` 的输出原样报告，不要假装装好了。
 
 ## 升级 CLI（`update`）
 
@@ -138,10 +162,12 @@ metadata:
 | 查参数来源（零成本） | 加 `--explain`：`moliai run <node> --model <k> --explain`（自动走 dry-run，输出每个参数为什么是这个值） |
 | 真实提交（扣费） | `moliai run <node> --model <k> --prompt "<p>" --set k=v --wait 60`（可加 `--max-cost <n>` 设上限） |
 | 长任务接续 | `moliai wait <jobId> --max 60` / `moliai jobs --active` |
+| 提交结果未知（`itn_*`） | `moliai jobs recover` 列出待恢复记录 → `moliai jobs recover <intentId>` **只查询远端核对，绝不重发提交**；唯一命中才转 `accepted` 并补建 job（之后 `wait` / `download` 可用），0 条 / 多条 / 查询失败保持 unknown 并给 `next` |
 | 作业标签（并行 Agent 区分） | `moliai run <node> ... --label agent-a` → `moliai jobs --label agent-a`（也可用 `MOLIAI_AGENT_LABEL`） |
 | 完成通知 | `moliai run <node> ... --notify desktop`（或 `--notify 'cmd:<本地命令>'`；`run` / `wait` 单节点通知，批量命令整批汇总一条） |
 | 查任务/下载 | `moliai task get <taskId>`（加 `--with-result` 看完整 result；默认只给 resultSummary 摘要）/ `moliai download --task <taskId> -o ./out`（`--task` 要求任务已完成；产物字段自动识别 `mediaUrl` / `videoUrl` / `imageUrl` / `audioUrl` / `storageKey` 等，生成视频/图片/音频的任务都能用；全都没有时报 `MOLIAI_NOT_FOUND` 并列出 result 实际字段；**不传 `-o` 也会下载**，文件落在当前工作目录，`warnings` 给出绝对路径） |
 | 按节点下载 | `moliai download <nodeId\|nodeName> [canvasId] -o ./out`（与 `--task` 二选一；加 `--watermark-text` / `--watermark-image` 需本机 ffmpeg，水印参数在下载前校验） |
+| 多产物 / 续传下载 | `moliai download --task <taskId> --all -o ./out`（全部产物，必须与 `--task` 同用、不支持水印；写 `.moliai-artifacts.json` 清单，每项记成功/失败；部分失败**退出码非 0 但成功产物保留**，按失败明细处理后可用 `--all` 重跑）· 加 `--resume` 才保留 `<目标>.part` + `.part.json` 用 `Range`/`If-Range` 续传（默认关闭：失败即删半成品） |
 | 列任务与翻页 | `moliai task list --limit 50 --page 0`（输出 `total` / `hasMore`；旧后端这两项为 `null`；`data.page` 是 **0 起**，与 `project list` 的 1 起不同，别把页码直接跨命令复用） |
 | 按 clientRequestId 找回 | `moliai task list --client-request-id <id>`（可单独用，不需要 `--canvas`；未命中报 `MOLIAI_NOT_FOUND`） |
 | 实时观察任务 | `moliai task watch <taskId> --output text`（状态/进度变化各打印一行，终态退出；失败退出码 6） |
@@ -921,6 +947,7 @@ moliai apply -f plan.json --prune --yes           # 搭建 + 清理（删除，2
 - 接续：`moliai wait <jobId> --max 60`，每轮至多 90 秒；`done:false` 时 `next` 指回自己，照它继续调。
   一次等所有活跃任务用 `moliai wait --all-active`；**没有活跃任务时是退出码 0 + 空集**（不是失败）。
 - 跨会话找回：`moliai jobs --active`（当前画布）/ `moliai jobs --all`（=`--everywhere`）/ `moliai jobs show <jobId>`。目录没绑画布时 `moliai jobs` 会报 `MOLIAI_NOT_BOUND`，hint 会提示加 `--all`——不需要先绑画布。
+- **提交结果未知时先 `moliai jobs recover`**（`run` 的 POST 已发出但回执没到手、进程被杀时记录停在 `submitting`）：省略 intentId 只列本地待恢复项（不联网）；`jobs recover <intentId>` 只按 `clientRequestId` 回查 `GET /tasks`，**零 POST、绝不重发**——唯一命中才转 `accepted` 并补建 job（之后 `wait` / `download --task` 可用），0 条 / 多条 / 查询失败保持 unknown 并给 `next`。记录的环境（`baseUrl`）与账户（`userId`）必须与本次一致，`account.source=none` / `userId=null` 直接拒绝；`-c <canvasId>` 只缩小查找范围，`--take-over-stale` 只在确认没有别的进程恢复时用。
 - 并行 Agent 区分作业：提交时带 `--label <文本>`（或 `MOLIAI_AGENT_LABEL`），之后 `moliai jobs --label <文本>` 只看自己的。
   ⚠️ 这是**作业标签**（只写本地作业记录），与「连线标签」（`connection create --label`）和
   「参考素材别名」（`derive video-edit --ref-label`）不是一回事，别指望它出现在画布上。

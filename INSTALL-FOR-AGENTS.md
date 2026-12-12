@@ -46,18 +46,18 @@ CLI 是闭源软件，源码不公开，以单文件可执行程序分发。
 **macOS / Linux**
 
 ```bash
-curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.28/install.sh | sh
+curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.11.0/install.sh | sh
 ```
 
 **Windows（PowerShell）**
 
 ```powershell
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.28/install-boot.ps1 | iex
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.11.0/install-boot.ps1 | iex
 ```
 
 注意：不要用 `irm .../install.ps1 | iex`。该文件带 UTF-8 BOM，管道进 `Invoke-Expression` 会导致 `ParseException`（PowerShell 5.1 和 7.x 均如此）。`install-boot.ps1` 是无 BOM 的纯 ASCII 引导脚本，负责下载并按 UTF-8 解码执行真正的安装器。
 
-脚本会自动：判断平台与架构 → 下载对应 Release → 校验 SHA256 → 安装到 `~/.local/bin`（Windows 为 `%USERPROFILE%\bin`）→ 打印 PATH 提示 → 执行 `--version` 验证。
+脚本会自动：判断平台与架构 → 下载对应 Release → 校验 SHA256 → 安装到 `~/.local/bin`（Windows 为 `%USERPROFILE%\bin`）→ 打印 PATH 提示 → 执行 `--version` 验证 → 用**已安装二进制的绝对路径**读一次 `setup --help`，按这份二进制真实有没有 `--onboard` 决定打新版首次配置指引还是旧版步骤（探测本身失败时会明确写「能力探测失败」并让你手动跑 `moliai setup --help`，不会把失败说成「不支持」）。
 
 - 平台不支持时脚本会**直接报错退出**，不会尝试模拟层或交叉运行
 - SHA256 校验失败时脚本以非 0 退出码结束，**不要继续使用该文件**
@@ -68,14 +68,14 @@ irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.28/install-boot
 如果执行环境不允许运行远程脚本，先下载审查内容再执行：
 
 ```bash
-curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.28/install.sh -o install.sh
+curl -fsSL https://github.com/Mr-cjf/moliai-cli/releases/download/v0.11.0/install.sh -o install.sh
 # 检查内容后再执行
 sh install.sh
 ```
 
 ```powershell
 # Windows：下载后执行，install.ps1 在这条路径下是正常的
-irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.28/install.ps1 -OutFile install.ps1
+irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.11.0/install.ps1 -OutFile install.ps1
 # 检查内容后再执行
 .\install.ps1
 ```
@@ -113,7 +113,7 @@ sha256sum -c SHA256SUMS.txt
 
 ### 2.3 npm（⚠️ 当前不可用，不要用这条路安装）
 
-`@moliai/cli@0.10.28` **尚未发布到 npm**（`npm view @moliai/cli` 直接返回 404），`npm install -g @moliai/cli` / `npx @moliai/cli` 现在都会失败——**不要尝试 npm 安装或升级**，装 CLI 只能用 2.1 一键安装脚本或 2.2 手动下载。
+`@moliai/cli@0.11.0` **尚未发布到 npm**（`npm view @moliai/cli` 直接返回 404），`npm install -g @moliai/cli` / `npx @moliai/cli` 现在都会失败——**不要尝试 npm 安装或升级**，装 CLI 只能用 2.1 一键安装脚本或 2.2 手动下载。
 
 包名是 `@moliai/cli`，安装后的命令名是 `moliai`；等它将来真正发布到 npm 后，这条路线才需要 Node.js **≥ 20**。
 
@@ -122,7 +122,7 @@ sha256sum -c SHA256SUMS.txt
 ## 3. 验证安装
 
 ```bash
-moliai --version    # 应输出 0.10.28
+moliai --version    # 应输出 0.11.0
 moliai help         # 应列出命令树
 moliai doctor       # 本机自检，恒以退出码 0 结束，看 data.healthy
 ```
@@ -138,6 +138,27 @@ moliai setup --agent all --dry-run   # 先看计划，不落盘
 moliai setup --agent all             # 实际写入
 moliai setup --agent all --check     # 复核
 ```
+
+新版本提供首次配置向导 `--onboard`，一条命令完成「安装/复用 skill → 可选登录 → 只读六项验收」：
+
+```bash
+moliai setup --onboard                  # 已有有效登录直接复用；否则默认网页授权登录（自动打开授权页），装 skill + 验收
+moliai setup --onboard --agent dsh      # 同上，只装给某一类宿主（--agent claude|codex|dsh|generic|all）
+moliai setup --onboard --no-open        # 不自动打开浏览器：授权 URL 打到 stderr 交给用户手动打开，CLI 仍在当前进程有界等待回调
+moliai setup --onboard --login key      # 可选（打不开浏览器时）：用户把 KEY 从 stdin 输入后登录，非 TTY 用管道
+moliai setup --onboard --check          # 严格只读：不装 skill、不写凭据、不建画布、不发起授权
+```
+
+- 先执行 `moliai setup --help` 判断当前二进制是否支持 `--onboard`（发布前安装脚本下载的旧构建可能还是旧命令树）。
+  安装脚本结束时已用同样的判断打过一次指引，但那只是提示，实际以你这次 `setup --help` 的输出为准。
+  支持才用向导；不支持就按上面三条旧步骤继续，**不要**盲执行新命令。
+- 向导输出 `readiness` 六项：`cli / skill / auth / models / projects / canvas`。`canvas` 为 `action_required`
+  只表示「已登录、当前目录还没绑定画布」，不是未登录；按 `next` 让用户执行 `moliai canvas use <canvasId>`，不要自动建画布。
+- 未登录时向导**默认发起网页授权**（不需要你补 `--login`）：把 stderr 上的授权 URL 原样交给用户去浏览器点「同意授权」，
+  不要替他打开、不要替他点，也不要改成自己伪造登录。非 TTY / `--json` 下同样发起，stdout 只有一个终态结果；
+  加 `--no-open` 只是不自动打开浏览器，CLI 仍在当前进程内有界等待回调，**不要**承诺「后台会自己完成」。
+  `--check` 严格只读，不发起授权。只有用户明确要求或本机确实打不开浏览器时，才用 `--login key`（KEY 只走 stdin）。
+- 管理面同样可用：`moliai setup --uninstall --dry-run`（零写入预览）、`--uninstall`（默认隔离而非删除）、`--restore [--batch <id>]`。
 
 默认写入两个位置：
 
@@ -158,14 +179,26 @@ npx skills add Mr-cjf/moliai-cli --skill moliai-cli-skill -g
 
 ## 5. 配置与登录
 
-**这一步必须由用户提供两项信息，Agent 不能自己填：**
+**默认登录方式是浏览器授权（`login web`），不需要 KEY；KEY 只作为可选方式。**
 
 | 需要的信息 | 来源 |
 |---|---|
 | `baseUrl` | 生产环境为 `https://dance.aidancevid.com/api`（CLI 内置默认，通常不用填）。其它环境地址由用户提供，不要自己猜 |
-| KEY | 用户在网页 **API 配置 → 开发者配置** 中复制 |
+| 前端站点（通常不用填） | 生产 `https://aidancevid.com`；省略 `--web-url` 时由官方配对补齐，CLI 会打印它实际用的站点 |
+| KEY（**仅当用户选择 KEY 方式时才需要**） | 用户在网页 **API 配置 → 开发者配置** 中复制；不要默认索要 |
 
-登录方式：让用户**自己**把 KEY 输入到 stdin，不要让用户把 KEY 贴在对话里（会留在会话记录中）。
+默认方式：让用户在本机终端**自己执行浏览器授权登录**——CLI 起本机回调服务器并自动打开授权页，用户在网页上点「同意授权」即完成：
+
+```bash
+moliai login web --base-url "<用户提供的 baseUrl>"   # 生产可省略 --base-url（内置默认）
+moliai login web --no-open --base-url "<url>"        # 服务器 / 无图形界面：只打印授权地址并继续等待授权
+```
+
+- 省略 `--web-url` 走官方配对（生产 前端 `https://aidancevid.com` ↔ API `https://dance.aidancevid.com/api`）；自定义前端才加 `--web-url <前端站点>`
+- `login web` 只保存 token、不保存 KEY，token 过期后让用户重新执行一次
+- 不要替用户打开浏览器、不要替用户点「同意授权」，也不要代跑这条命令
+
+**可选方式：KEY 登录**——只在用户明确要求、或本机确实打不开浏览器时用；让用户**自己**把 KEY 输入到 stdin，不要让用户把 KEY 贴在对话里（会留在会话记录中）。
 
 ```bash
 # 交互式（推荐）：让用户在本机终端自己执行，运行后会提示粘贴 KEY，回车即读取
@@ -179,6 +212,14 @@ printf %s "<KEY>" | moliai login key --base-url "<用户提供的 baseUrl>"
 - 如果环境无法交互输入，请让用户在本机终端自己执行这条命令，再回来告诉你结果
 
 说明给用户的风险：这个 KEY 等同于账号全权限（可建/删画布、提交生成并扣费），且无过期时间。KEY 默认保存到 `~/.moliai/credentials.json`（权限 0600）用于 token 自动续期——KEY 无法单独吊销，请确保该文件不被他人读取；不希望保存时加 `--no-save-key`，此时 token 过期后需重新登录。
+
+### 5.0 网页授权登录（`login web`）：默认方式
+
+- **生产与测试都已支持**：生产 `https://aidancevid.com/oauth/cli-authorize`（官方配对 API `https://dance.aidancevid.com/api`）、测试 `https://test.aidancevid.com/oauth/cli-authorize`（配对由 CLI 内置，无需手填）都可用。给用户讲登录时**默认讲这一条**，不要默认提示「去拿 KEY」
+- 自定义前端站点用 `--web-url <前端站点>`（优先级最高，也可用 `MOLIAI_WEB_URL`；填成 `.../api` 会拿到 404 而非授权页，CLI 只提示不阻止）
+- **KEY（`login key`）是可选的替代方式**：只在用户明确要求或本机打不开浏览器时才提；它不是网页授权失败后的自动降级路径
+- 该账号已有本地凭据时，终端会先确认（默认否）；**非交互环境（管道 / CI / Agent）必须显式加 `--replace-auth`**，否则以 `MOLIAI_CONFIRM_REQUIRED`（退出码 10）拒绝
+- **登录失败不改动已有凭据**：换账号 / 换主体失败时旧凭据原样保留（错误 hint 会提示「原有凭据未被修改」），用 `login key --account <name>` 分账号保存，不要把不同主体的凭据混在一起；`login key` 对同一主体可自动续期
 
 ### 5.1 多环境时先确认当前环境
 
@@ -336,6 +377,14 @@ moliai feedback --symptom "run 提交后一直 queued" \
 - 生成预演（零成本）：`moliai run <node> --dry-run --model <k> --prompt "<p>"`
 - 真实提交需要用户明确同意，并先展示 `--dry-run` 的 `estimatedCost` 与 `warnings`
 - 长任务用 `moliai wait <jobId> --max 60` 分轮等待，不要提高 `--wait` 硬等
+- **提交结果未知（`itn_*` 记录）**：用 `moliai jobs recover` 列出、`moliai jobs recover <intentId>` 核对。它是**只查询、绝不重发**（零 POST）：
+  只有按 `clientRequestId` 唯一命中才转 `accepted` 并补建 job（之后 `wait` / `download --task` 可用）；0 条 / 多条 / 查询失败一律保持 unknown，
+  给 `INTENT_UNMATCHED` / `INTENT_AMBIGUOUS` / `INTENT_QUERY_FAILED` 与 `next`。记录的环境（`baseUrl`）与账户（`userId`）必须与本次一致，
+  `account.source=none` / `userId=null` 表示没有身份绑定，直接拒绝——**不要把它当成「任意账号都能接管」，也不要跨环境/跨账号试**
+- **多产物下载**：`moliai download --task <taskId> --all -o ./out`（必须与 `--task` 同用，不能加水印）。它写 `.moliai-artifacts.json` 清单，
+  每项记成功 / 失败；**部分失败时退出码非 0，但成功产物与清单保留**——按 `error.details.failures` 汇报，不要把整批说成失败，也不要删已下载文件。
+  加 `--resume` 才保留 `.part` / `.part.json` 续传（默认关闭，失败即删半成品）；报「无法确认资源身份」时去掉 `--resume` 重新完整下载，不要手工拼半成品。
+  产物地址过期**不要猜**：重跑同一条 `download` 会重新读取任务并解析地址，CLI 不自动重试
 - 复制节点：`moliai node duplicate <nodeId...> --offset-x 40 --offset-y 40 --dry-run`，确认后去掉 `--dry-run`。
   **`--offset-x` / `--offset-y` 都是必填**（不偏移副本与原节点完全重叠）；媒体**不复制**，副本只引用同一份媒体；
   不支持的类型（如 `depth_capture`）报 `MOLIAI_UNSUPPORTED`，不要改参数硬试

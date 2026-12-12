@@ -1,18 +1,18 @@
-﻿<#
+<#
 .SYNOPSIS
   MoliAi CLI 一键安装脚本（Windows x64；ARM64 通过系统 x64 模拟运行）
 
 .DESCRIPTION
   用法（PowerShell）：
-    irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.10.28/install.ps1 | iex
+    irm https://github.com/Mr-cjf/moliai-cli/releases/download/v0.11.0/install.ps1 | iex
 
   先下载再执行：
     .\install.ps1
-    .\install.ps1 -Version v0.10.28 -InstallDir D:\tools\moliai
+    .\install.ps1 -Version v0.11.0 -InstallDir D:\tools\moliai
     .\install.ps1 -WhatIf          # 只打印计划，不下载不写入
 
 .PARAMETER Version
-  版本号，默认 v0.10.28（含 v 前缀）。也可用环境变量 MOLIAI_VERSION 覆盖。
+  版本号，默认 v0.11.0（含 v 前缀）。也可用环境变量 MOLIAI_VERSION 覆盖。
 
 .PARAMETER InstallDir
   安装目录，默认 $env:USERPROFILE\bin。也可用环境变量 MOLIAI_INSTALL_DIR 覆盖。
@@ -25,7 +25,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = $(if ($env:MOLIAI_VERSION) { $env:MOLIAI_VERSION } else { 'v0.10.28' }),
+    [string]$Version = $(if ($env:MOLIAI_VERSION) { $env:MOLIAI_VERSION } else { 'v0.11.0' }),
     [string]$InstallDir = $(if ($env:MOLIAI_INSTALL_DIR) { $env:MOLIAI_INSTALL_DIR } else { Join-Path $env:USERPROFILE 'bin' }),
     [switch]$WhatIf
 )
@@ -46,6 +46,57 @@ function Write-Ok([string]$Message) {
 
 function Write-Note([string]$Message) {
     Write-Host "[注意] $Message" -ForegroundColor Yellow
+}
+
+# ---------------------------------------------------------------- 能力探测
+# 安装完成后用「已安装二进制的绝对路径」读 setup --help：父进程 PATH 尚未刷新，
+# 不能靠 `moliai` 命令名解析。帮助正文里也会出现 --onboard，所以只认选项列。
+function Test-OnboardHelpText([string]$HelpText) {
+    if ([string]::IsNullOrEmpty($HelpText)) { return $false }
+    $pattern = '(?m)^\s{2,}(?:-[A-Za-z],\s+)?--onboard(?:[\s=,]|$)'
+    return [regex]::IsMatch($HelpText, $pattern)
+}
+
+# 返回 @{ Started; ExitCode; Output }；Started=$false 表示进程没能启动（不是「不支持」）
+function Invoke-SetupHelpProbe([string]$BinaryPath) {
+    # 原生命令写 stderr 时，PS 5.1 的 2>&1 会生成 NativeCommandError；
+    # 这里临时放开 ErrorActionPreference，避免把「help 正常但带 stderr」误判成进程起不来。
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $output = (& $BinaryPath setup --help 2>&1 | Out-String)
+        return [pscustomobject]@{ Started = $true; ExitCode = $LASTEXITCODE; Output = $output }
+    }
+    catch {
+        return [pscustomobject]@{ Started = $false; ExitCode = $null; Output = $_.Exception.Message }
+    }
+    finally {
+        $ErrorActionPreference = $previous
+    }
+}
+
+# 只有「探测成功 + help 里确实有独立 --onboard」才给新版指引；其余都回到旧命令树
+function Get-NextStepLines([bool]$SupportsOnboard) {
+    if ($SupportsOnboard) {
+        return @(
+            '   首次配置（当前二进制支持 --onboard，一条命令完成装 skill / 登录 / 只读验收）：'
+            '     moliai setup --onboard --agent <宿主> --login web   # 推荐：浏览器授权登录，自动打开授权页（<宿主> 按实际宿主选；dsh / claude / codex 只是示例，不是默认值）'
+            '     moliai setup --onboard --check                      # 严格只读：只验收，不写 skill / 凭据 / 画布'
+            '     moliai setup --onboard --agent <宿主> --login key   # 可选：改用 API KEY（从 stdin 输入；不打开浏览器）'
+            '   说明：--login web 默认走官方配对（前端 https://aidancevid.com ↔ API https://dance.aidancevid.com/api），浏览器里点「同意授权」即可；'
+            '         服务器 / 无图形环境请在本机终端执行，脚本不会替你登录、不会打开浏览器、不会建画布'
+            '   帮助：moliai setup --help'
+        )
+    }
+    return @(
+        '   下一步（当前二进制不支持 --onboard，按旧命令树执行）：'
+        '     moliai setup --agent all --dry-run   # 先看计划，不落盘'
+        '     moliai setup --agent all             # 安装 Skill'
+        '     moliai login web --web-url https://aidancevid.com --base-url https://dance.aidancevid.com/api   # 推荐：浏览器授权登录（会打开授权页；老版本要显式给前端站点）'
+        '     moliai status                        # 验收：authenticated / connectivity.ok'
+        '   说明：也可用 API KEY（可选，不是默认方式）：moliai login key --base-url "<你的 API 网关地址>"，KEY 由你自己输入到 stdin'
+        '   帮助：moliai setup --help'
+    )
 }
 
 function Assert-WindowsX64 {
@@ -187,17 +238,48 @@ try {
     }
 
     Write-Step '验证安装 ...'
-    $versionRaw = (& cmd.exe /c "`"$target`" --version 2>&1") -join ' '
-    $versionExit = $LASTEXITCODE
+    # 同上：PS 5.1 下原生命令写 stderr 会产生 NativeCommandError，验证阶段临时放开 Stop
+    $previousEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $versionRaw = (& $target --version 2>&1 | Out-String).Trim()
+        $versionExit = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previousEap
+    }
     if ($versionExit -ne 0) {
         throw "执行 moliai.exe --version 失败（退出码 $versionExit）：$versionRaw"
     }
 
     Write-Host ''
-    Write-Ok "安装完成，版本：$($versionRaw.Trim())"
-    Write-Host '   下一步：moliai login key --base-url "<你的 API 网关地址>"'
-    Write-Host '   帮助：moliai help'
-    Write-Host ''
+    Write-Ok "安装完成，版本：$versionRaw"
+
+    $probe = Invoke-SetupHelpProbe $target
+    if (-not $probe.Started) {
+        Write-Note "能力探测失败：无法启动 `"$target`" setup --help（$($probe.Output.Trim())）"
+        Write-Host '   安装本身已完成（--version 已通过），但未确认当前二进制是否支持 --onboard'
+        Write-Host '   请手动执行：moliai setup --help'
+        Write-Host '   有 --onboard 就用：moliai setup --onboard --agent <宿主> --login web   # 默认：浏览器授权登录（<宿主> 按实际宿主选）'
+        Write-Host '   没有就按旧步骤：moliai setup --agent all，再 moliai login web --web-url https://aidancevid.com --base-url https://dance.aidancevid.com/api'
+        Write-Host ''
+    }
+    elseif ($probe.ExitCode -ne 0) {
+        $firstLine = ($probe.Output.Trim() -split "`r?`n" | Select-Object -First 1)
+        Write-Note "能力探测失败：moliai setup --help 退出码 $($probe.ExitCode)（$firstLine）"
+        Write-Host '   安装本身已完成（--version 已通过），但未确认当前二进制是否支持 --onboard'
+        Write-Host '   请手动执行：moliai setup --help'
+        Write-Host '   有 --onboard 就用：moliai setup --onboard --agent <宿主> --login web   # 默认：浏览器授权登录（<宿主> 按实际宿主选）'
+        Write-Host '   没有就按旧步骤：moliai setup --agent all，再 moliai login web --web-url https://aidancevid.com --base-url https://dance.aidancevid.com/api'
+        Write-Host ''
+    }
+    else {
+        $supportsOnboard = Test-OnboardHelpText $probe.Output
+        foreach ($line in (Get-NextStepLines $supportsOnboard)) {
+            Write-Host $line
+        }
+        Write-Host ''
+    }
 }
 catch {
     Write-Host ''

@@ -6,6 +6,48 @@
 
 （无）
 
+## [0.11.0] - 2026-12-12
+
+### 新增
+
+- **`moliai setup --onboard` 一条命令完成上手**：Skill 安装 + 登录 + 验收。默认网页授权（`--login web`：走官方
+  配对、自动打开授权页；已登录直接复用，不重复写凭据）；`--login key` 保留为**可选**回退（打不开浏览器时从 stdin
+  读 KEY，非 TTY 用管道）；`--check` **严格只读**，只输出 `cli / skill / auth / models / projects / canvas` 六项
+  readiness，不装 skill、不写凭据、不建画布。
+- **`moliai setup` 管理面**：`--uninstall [--dry-run]`（默认隔离而非删除）、`--restore [--batch <id>]`、
+  `--dry-run` 一律零写入；Skill manifest 记录文件所有权，人工修改过或来源未知的文件默认保留或隔离，不静默覆盖用户文件。
+- **`moliai run` 提交意图持久化 + `moliai jobs recover`**：POST 前按 `prepared / submitting / accepted` 落盘，
+  超时或中断后由 `jobs recover` 判定未知态——状态无法确认时**不重发**、不伪造 `taskId`。
+- **`moliai download --all`**：按 Artifact manifest 批量下载，部分失败时给出失败清单（成功项保留，不整体回滚）。
+- **`download --resume`**：Range 续传 + 强 validator（ETag / Last-Modified 不一致即重下）+ prefixHash 校验 +
+  416 处理 + 原子写入防覆盖，避免续传拼出坏文件。
+- **安装器能力探测**：安装结束时按 `moliai setup --help` 判断新旧命令树，并优先给出网页授权登录指引；旧构建回退到
+  `setup --agent all` + `login key` 旧步骤。
+
+### 修复
+
+- **定位缺失子命令时跳过全局选项的取值，正确输出目标命令组帮助**：`moliai --trace-id account login`
+  这类「全局选项带值 + 命令路径」的写法，旧版会把选项取值 `account` 当成命令去匹配，于是落在错误的命令组上、
+  输出错误的帮助。现在解析缺子命令位置时跳过全局选项及其取值，正确识别 `login` 组并输出该组帮助。
+
+### 变更
+
+- **默认登录方式为网页授权**：生产与测试环境都默认走网页授权；KEY 登录保留为可选（`--login key`），不再作默认。
+  test 与生产 URL **严格配对**，支持显式自定义 URL；凭据写入带**跨进程 CAS 锁**，覆盖已有凭据前要求确认，
+  **不静默改切 KEY 登录**（非交互覆盖已有凭据仍需显式确认：`login web` 用 `--replace-auth`，`setup --onboard` 用 `--yes`，不加就按退出码 10 失败）。
+- **移除生产环境的「旧部署硬门禁」**：生产访问不再因旧 not-deployed 探测结果直接硬失败，改由实际请求回执判定；
+  相关文档里的旧构建说明统一改为「用 `setup --help` / `doctor` 做能力探测」，不再写死某个版本号。
+
+### 文档
+
+- 同步 README / INSTALL-FOR-AGENTS / SKILL / `docs/test-delivery-guide.md` / `docs/用户指南.md` 的向导、
+  网页授权、提交意图、续传与安装器说明。
+
+### 未验证
+
+- 用户侧真实网页授权登录闭环**尚未端到端验证**，本版不宣称端到端通过。
+- 全量测试在后续打包阶段统一执行；本 CHANGELOG 不声明新的测试总数。
+
 ## [0.10.28] - 2026-12-10
 
 ### 新增
